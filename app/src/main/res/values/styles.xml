@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="OrbitDuelTheme.Base" parent="@android:style/Theme.NoTitleBar">
+        <item name="android:windowBackground">@color/orbit_bg</item>
+        <item name="android:colorBackground">@color/orbit_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="OrbitDuelTheme" parent="OrbitDuelTheme.Base" />
+
+    <!-- Android 12+ system splash theme (Jetpack core-splashscreen). -->
+    <style name="OrbitDuelTheme.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/orbit_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/splash_icon_background</item>
+        <item name="postSplashScreenTheme">@style/OrbitDuelTheme</item>
+    </style>
+</resources>
