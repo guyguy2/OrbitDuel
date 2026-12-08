@@ -2,7 +2,7 @@
 
 ## 1. Executive Summary & Owner Sign-Off Decisions
 
-**Orbit Duel** is a clean-room, original-IP, 16-bit 2D asymmetric 2-ship gravity-well arena combat game built for Android in **libGDX 1.14.2 (Kotlin)**. Inspired by classic Newtonian gravity-well space dueling (*Spacewar!* lineage and early-1990s asymmetric fleet combat researched in `/Users/guy/dev/android/games/docs/star-control-melee-research.md`), it distills high-tension 20-60 second tactical dogfights into a crisp, offline-first mobile experience with zero third-party IP overlap.
+**Orbit Duel** is a clean-room, original-IP, 16-bit 2D asymmetric 2-ship gravity-well arena combat game built for Android in **libGDX 1.14.2 (Kotlin)**. Inspired by classic Newtonian gravity-well space dueling (*Spacewar!* lineage and early-1990s asymmetric fleet combat researched in `/Users/guy/dev/android/_archive/plans/star-control-melee-research.md`), it distills high-tension 20-60 second tactical dogfights into a crisp, offline-first mobile experience with zero third-party IP overlap.
 
 ### Locked Owner Decisions (Signed Off)
 - **Game Title:** `Orbit Duel`
