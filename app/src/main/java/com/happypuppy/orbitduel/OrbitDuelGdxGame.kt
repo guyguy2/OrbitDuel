@@ -34,6 +34,7 @@ import com.happypuppy.orbitduel.ui.StartupSplashController
 class OrbitDuelGdxGame(
     private val buildInfo: AppBuildInfo = AppBuildInfo(),
     private val onOpenRateApp: () -> Unit = {},
+    private val onOpenPrivacyPolicy: () -> Unit = {},
     private val onFirstFrameRendered: () -> Unit = {},
 ) : ApplicationAdapter() {
 
@@ -76,6 +77,7 @@ class OrbitDuelGdxGame(
             buildInfo = buildInfo,
             onUiClick = { audio.playUiClick(engine.settings) },
             onOpenRateApp = onOpenRateApp,
+            onOpenPrivacyPolicy = onOpenPrivacyPolicy,
         )
 
         Gdx.input.setCatchKey(Input.Keys.BACK, true)

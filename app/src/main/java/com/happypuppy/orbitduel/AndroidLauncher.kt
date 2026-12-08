@@ -37,6 +37,7 @@ class AndroidLauncher : AndroidApplication() {
             OrbitDuelGdxGame(
                 buildInfo = readBuildInfo(),
                 onOpenRateApp = { openPlayStore() },
+                onOpenPrivacyPolicy = { openPrivacyPolicy() },
                 onFirstFrameRendered = { firstFrameRendered = true },
             ),
             config,
@@ -76,24 +77,38 @@ class AndroidLauncher : AndroidApplication() {
     }
 
     private fun openPlayStore() {
+        openUrl(
+            primaryUrl = "market://details?id=$packageName",
+            fallbackUrl = "https://play.google.com/store/apps/details?id=$packageName",
+        )
+    }
+
+    private fun openPrivacyPolicy() {
+        openUrl(
+            primaryUrl = PRIVACY_POLICY_URL,
+            fallbackUrl = PRIVACY_POLICY_URL,
+        )
+    }
+
+    private fun openUrl(primaryUrl: String, fallbackUrl: String) {
         runOnUiThread {
-            val marketIntent = Intent(
+            val primaryIntent = Intent(
                 Intent.ACTION_VIEW,
-                Uri.parse("market://details?id=$packageName"),
+                Uri.parse(primaryUrl),
             ).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             try {
-                startActivity(marketIntent)
+                startActivity(primaryIntent)
             } catch (_: ActivityNotFoundException) {
-                val webIntent = Intent(
+                val fallbackIntent = Intent(
                     Intent.ACTION_VIEW,
-                    Uri.parse("https://play.google.com/store/apps/details?id=$packageName"),
+                    Uri.parse(fallbackUrl),
                 ).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 try {
-                    startActivity(webIntent)
+                    startActivity(fallbackIntent)
                 } catch (_: ActivityNotFoundException) {
                     // No Play Store or browser installed; ignore safely.
                 }
@@ -138,5 +153,6 @@ class AndroidLauncher : AndroidApplication() {
 
     companion object {
         private const val SPLASH_MAX_HOLD_MS = 1_200L
+        const val PRIVACY_POLICY_URL = "https://guyguy2.github.io/OrbitDuel/privacy.html"
     }
 }

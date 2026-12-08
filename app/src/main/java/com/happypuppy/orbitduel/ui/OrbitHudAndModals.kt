@@ -26,6 +26,7 @@ class OrbitHudAndModals(
     private val buildInfo: AppBuildInfo,
     private val onUiClick: () -> Unit,
     private val onOpenRateApp: () -> Unit,
+    private val onOpenPrivacyPolicy: () -> Unit = {},
 ) {
     enum class OverlayModal {
         NONE,
@@ -1003,33 +1004,39 @@ class OrbitHudAndModals(
     ) {
         val cx = leftX + worldW * 0.5f
         val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 240f, cy - 196f, 480f, 392f)
+        cardRect.set(cx - 246f, cy - 224f, 492f, 448f)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
 
-        btn1.set(cardRect.x + 28f, cardRect.y + 26f, 200f, 50f)
-        btn2.set(cardRect.x + cardRect.w - 228f, cardRect.y + 26f, 200f, 50f)
+        val bx = cardRect.x + 28f
+        val bw = cardRect.w - 56f
+        val halfW = (bw - 12f) * 0.5f
+        btn1.set(bx, cardRect.y + 92f, halfW, 48f)
+        btn2.set(bx + halfW + 12f, cardRect.y + 92f, halfW, 48f)
+        btn3.set(bx, cardRect.y + 28f, bw, 50f)
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        GameUiPrimitives.drawRoundedRectFilled(shapes, cx - 170f, cardRect.y + 122f, 340f, 34f, 17f, GameUiPalette.SURFACE_ELEVATED)
-        GameUiPrimitives.drawButtonFilled(shapes, btn1, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_P2, 12f)
-        GameUiPrimitives.drawButtonFilled(shapes, btn2, GameUiPalette.ACCENT_P1, null, 12f)
+        GameUiPrimitives.drawRoundedRectFilled(shapes, cx - 170f, cardRect.y + 206f, 340f, 34f, 17f, GameUiPalette.SURFACE_ELEVATED)
+        GameUiPrimitives.drawButtonFilled(shapes, btn1, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_P1, 12f)
+        GameUiPrimitives.drawButtonFilled(shapes, btn2, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_P2, 12f)
+        GameUiPrimitives.drawButtonFilled(shapes, btn3, GameUiPalette.ACCENT_P1, null, 12f)
         shapes.end()
 
         batch.begin()
         val logo = sprites.happyPuppyLogo
-        val lh = 72f
+        val lh = 68f
         val lw = lh * (logo.width.toFloat() / logo.height.toFloat().coerceAtLeast(1f))
-        batch.draw(logo, cx - lw * 0.5f, cardRect.y + 298f, lw, lh)
+        batch.draw(logo, cx - lw * 0.5f, cardRect.y + 362f, lw, lh)
 
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "ORBIT DUEL", cx, cardRect.y + 266f, 0.96f, GameUiPalette.ACCENT_P1)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "VERSION ${buildInfo.versionName} (${buildInfo.versionCode})", cx, cardRect.y + 230f, 0.52f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "16-Bit Asymmetric Gravity-Well Arena Combat", cx, cardRect.y + 196f, 0.48f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "Offline-first - No data collected", cx, cardRect.y + 139f, 0.50f, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "HappyPuppyApps  |  MIT License", cx, cardRect.y + 98f, 0.46f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "ORBIT DUEL", cx, cardRect.y + 330f, 0.94f, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "VERSION ${buildInfo.versionName} (${buildInfo.versionCode})", cx, cardRect.y + 296f, 0.52f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "16-Bit Asymmetric Gravity-Well Arena Combat", cx, cardRect.y + 264f, 0.48f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "Offline-first - No data collected", cx, cardRect.y + 223f, 0.50f, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "HappyPuppyApps  |  MIT License", cx, cardRect.y + 172f, 0.46f, GameUiPalette.TEXT_SECONDARY)
 
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "RATE ON PLAY", btn1.x + btn1.w * 0.5f, btn1.y + btn1.h * 0.5f, 0.54f, GameUiPalette.ACCENT_P2)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "CLOSE", btn2.x + btn2.w * 0.5f, btn2.y + btn2.h * 0.5f, 0.58f, GameUiPalette.DARK_ON_ACCENT)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "PRIVACY POLICY", btn1.x + btn1.w * 0.5f, btn1.y + btn1.h * 0.5f, 0.50f, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "RATE ON PLAY", btn2.x + btn2.w * 0.5f, btn2.y + btn2.h * 0.5f, 0.50f, GameUiPalette.ACCENT_P2)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "CLOSE", btn3.x + btn3.w * 0.5f, btn3.y + btn3.h * 0.5f, 0.60f, GameUiPalette.DARK_ON_ACCENT)
         batch.end()
     }
 
@@ -1061,8 +1068,11 @@ class OrbitHudAndModals(
             OverlayModal.ABOUT -> {
                 if (btn1.contains(wx, wy)) {
                     onUiClick()
-                    onOpenRateApp()
+                    onOpenPrivacyPolicy()
                 } else if (btn2.contains(wx, wy)) {
+                    onUiClick()
+                    onOpenRateApp()
+                } else if (btn3.contains(wx, wy)) {
                     activeModal = OverlayModal.SETTINGS
                     onUiClick()
                 }

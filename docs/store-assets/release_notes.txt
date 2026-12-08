@@ -1,0 +1,6 @@
+Initial release of Orbit Duel (1.0.0):
+- 16-bit gravity-well space duels with Newtonian momentum, Gravity Whip slingshots, and destructible asteroids
+- 6 asymmetric ships: Vanguard, Aegis, Titan, Mirage, Viper, and Leech
+- 3 offline modes: Quick Duel (1v1), Squad Clash (3v3, 60-point draft), and Arcade Gauntlet across Cadet, Veteran, and Ace AI
+- Twin-Thumb and Classic Buttons controls, keyboard/gamepad support, and colorblind-safe faction rings
+- 100% offline and ad-free

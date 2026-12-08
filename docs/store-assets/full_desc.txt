@@ -1,0 +1,28 @@
+Orbit Duel is a crisp 16-bit 2D asymmetric space-arena combat game built around Newtonian momentum and orbital gravity physics. Pilot six distinct starships around a central planet, whip through its gravity well for explosive slingshot speed, and outmaneuver tactical AI opponents in fast offline matches.
+
+GRAVITY-WELL ARENA COMBAT
+- Toroidal Space & Gravity Whip: Wrap seamlessly across arena edges and skim close to the central planet to trigger Oberth Gravity Whip slingshots that launch ships and shots at high velocity.
+- Dynamic Arena Hazards: Weave around drifting destructible asteroids while the dynamic-zoom camera keeps both ships framed clearly from close dogfights to long-range exchanges.
+- Anti-Stall Escalation: At 90 seconds, Gravity Surge intensifies the central pull to draw cautious pilots inward; at 135 seconds, Overload ramps weapon lethality so every bout reaches a decisive finish.
+
+SIX ASYMMETRIC SHIPS
+- Vanguard Cruiser: Balanced warship armed with Homing Torpedoes and an auto-targeting Point-Defense Laser that intercepts missiles, drones, and close-range foes.
+- Aegis Interceptor: Agile brawler pairing rapid Twin Ion Cannons with a Timed Energy Shield that blocks incoming hits and repels colliding hulls.
+- Titan Carrier: Heavy dreadnought wielding a long-range Heavy Plasma Lance and deployable crewed Micro-Drones that swarm orbiting targets.
+- Mirage Skiff: Low-inertia trickster unaffected by gravity pull, equipped with an auto-aiming Arc Beam and a Blink Teleport that breaks missile locks and snares.
+- Viper Striker: High-speed kiter combining a forward Dart Blaster with aft-fired homing Tail Torpedoes to punish pursuing ships.
+- Leech Frigate: Tactical controller firing a sustained Focused Beam and latching Snare Drones that stack speed penalties on agile rivals.
+
+THREE OFFLINE GAME MODES
+- Quick Duel (1v1): Jump straight into single-ship matchups against Cadet, Veteran, or Ace utility AI.
+- Squad Clash (3v3): Draft a three-ship fleet within a 60-point budget or pick from four balanced presets (Iron Bastion, Velocity Wing, Balanced Trio, Counter Strike).
+- Arcade Gauntlet: Pilot one ship through a 6-bout escalation ladder to earn per-ship Gold Star badges and track best clear times and streaks.
+
+CONTROLS & ACCESSIBILITY
+- Side-Wing Touch & Hardware Controls: Switch anytime between the Twin-Thumb virtual stick and Classic Buttons layout, or play with a hardware keyboard or gamepad.
+- Built for Readability: Colorblind-safe cyan and amber faction rings, Reduced Motion mode, and independent toggles for SFX, music, and haptics.
+
+100% OFFLINE & AD-FREE
+Zero ads, zero accounts, zero tracking, and zero internet permission required. Your match records, Gauntlet stars, and settings stay privately on your device.
+
+Source code & feedback: https://github.com/guyguy2/OrbitDuel
