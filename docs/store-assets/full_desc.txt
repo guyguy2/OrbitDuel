@@ -1,4 +1,4 @@
-Orbit Duel is a crisp 16-bit 2D asymmetric space-arena combat game built around Newtonian momentum and orbital gravity physics. Pilot six distinct starships around a central planet, whip through its gravity well for explosive slingshot speed, and outmaneuver tactical AI opponents in fast offline matches.
+Orbit Duel is a crisp 16-bit 2D asymmetric space-arena combat game built around Newtonian momentum and orbital gravity physics. Pilot six distinct starships around a central planet, whip through its gravity well for explosive slingshot speed, and outmaneuver tactical AI opponents in fast offline-first matches with no ads.
 
 GRAVITY-WELL ARENA COMBAT
 - Toroidal Space & Gravity Whip: Wrap seamlessly across arena edges and skim close to the central planet to trigger Oberth Gravity Whip slingshots that launch ships and shots at high velocity.
