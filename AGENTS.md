@@ -18,8 +18,5 @@ Repo-specific contract for **Orbit Duel**. Workspace rules in [../AGENTS.md](../
 - Run Gradle with `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`.
 - Target `-s emulator-5564` (`Pixel_10`) for emulator smoke tests; never run bare `adb` or touch physical devices.
 
-## Agent Execution
-
-- Use subagents (`invoke_subagent`, `run_workflow`, `/swarm`) and/or Rex panes running separate `agy` instances (`rex split` / `rex window new ... -- agy -i "..."` or `agy -p "..."`) as needed when parallelism, context isolation, or a live monitorable session makes sense. Skip delegation for trivial edits; isolate concurrent writers via `workspace: "share"` or `git worktree add`, and follow `/Users/guy/dev/android/AGENTS.md` (Section 4) and `android-orchestration`.
-- Prompt the user **one decision or action at a time** (multiple choice via `ask_question` when available, with `(Recommended)` first and a brief reason; see `/Users/guy/dev/android/AGENTS.md` Section 5).
-- **UI Controls:** Prefer clear, recognizable icons over text labels in buttons, toolbars, and compact controls whenever the meaning is obvious (pair icon-only controls with localized `contentDescription`, tooltips where helpful, and `>= 48.dp` touch targets; keep concise text only when an icon alone would be ambiguous).
+## Agent Execution & Workflow
+- Follow [../AGENTS.md](../AGENTS.md) (`games/AGENTS.md`) and `/Users/guy/dev/android/AGENTS.md` for orchestration, model floors, one-at-a-time prompting, icons-over-text controls, and feature/bug/release workflows.
