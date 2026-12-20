@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Deep cosmic space radial base -->
+    <path android:pathData="M0,0 L108,0 L108,108 L0,108 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="54.00"
+                android:centerY="54.00"
+                android:gradientRadius="76.00">
+                    <item android:offset="0.00" android:color="#FF141D3B" />
+                    <item android:offset="0.55" android:color="#FF0B1126" />
+                    <item android:offset="1.00" android:color="#FF050814" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Central violet gravity-well ambient nebula -->
+    <path android:pathData="M0,0 L108,0 L108,108 L0,108 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="54.00"
+                android:centerY="54.00"
+                android:gradientRadius="38.00">
+                    <item android:offset="0.00" android:color="#6B7C3AED" />
+                    <item android:offset="0.45" android:color="#384F46E5" />
+                    <item android:offset="1.00" android:color="#000B1020" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Top-left P1 Cyan atmospheric nebula glow -->
+    <path android:pathData="M0,0 L108,0 L108,108 L0,108 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="24.00"
+                android:centerY="24.00"
+                android:gradientRadius="46.00">
+                    <item android:offset="0.00" android:color="#4C22D3EE" />
+                    <item android:offset="0.50" android:color="#1F0891B2" />
+                    <item android:offset="1.00" android:color="#000B1020" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Bottom-right P2 Amber atmospheric nebula glow -->
+    <path android:pathData="M0,0 L108,0 L108,108 L0,108 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="84.00"
+                android:centerY="84.00"
+                android:gradientRadius="46.00">
+                    <item android:offset="0.00" android:color="#47F59E0B" />
+                    <item android:offset="0.50" android:color="#1AD97706" />
+                    <item android:offset="1.00" android:color="#000B1020" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle background starfield -->
+    <path android:pathData="M14.00,14.00 A1.00,1.00 0 1,1 13.99,14.00 Z" android:fillColor="#E0F2FE" android:fillAlpha="0.85" />
+    <path android:pathData="M26.00,11.25 A0.75,0.75 0 1,1 25.99,11.25 Z" android:fillColor="#BAE6FD" android:fillAlpha="0.65" />
+    <path android:pathData="M83.00,22.95 A1.05,1.05 0 1,1 82.99,22.95 Z" android:fillColor="#F8FAFC" android:fillAlpha="0.85" />
+    <path android:pathData="M95.00,35.30 A0.70,0.70 0 1,1 94.99,35.30 Z" android:fillColor="#CBD5E1" android:fillAlpha="0.60" />
+    <path android:pathData="M12.00,45.15 A0.85,0.85 0 1,1 11.99,45.15 Z" android:fillColor="#67E8F9" android:fillAlpha="0.70" />
+    <path android:pathData="M14.00,84.90 A1.10,1.10 0 1,1 13.99,84.90 Z" android:fillColor="#F8FAFC" android:fillAlpha="0.80" />
+    <path android:pathData="M29.00,95.20 A0.80,0.80 0 1,1 28.99,95.20 Z" android:fillColor="#C4B5FD" android:fillAlpha="0.65" />
+    <path android:pathData="M79.00,94.00 A1.00,1.00 0 1,1 78.99,94.00 Z" android:fillColor="#FCD34D" android:fillAlpha="0.85" />
+    <path android:pathData="M95.00,77.10 A0.90,0.90 0 1,1 94.99,77.10 Z" android:fillColor="#FDE68A" android:fillAlpha="0.70" />
+    <path android:pathData="M62.00,10.25 A0.75,0.75 0 1,1 61.99,10.25 Z" android:fillColor="#E2E8F0" android:fillAlpha="0.55" />
+    <path android:pathData="M44.00,95.25 A0.75,0.75 0 1,1 43.99,95.25 Z" android:fillColor="#E2E8F0" android:fillAlpha="0.55" />
+    <path android:pathData="M98.00,55.30 A0.70,0.70 0 1,1 97.99,55.30 Z" android:fillColor="#94A3B8" android:fillAlpha="0.55" />
+    <path android:pathData="M9.00,67.30 A0.70,0.70 0 1,1 8.99,67.30 Z" android:fillColor="#94A3B8" android:fillAlpha="0.55" />
+    <path android:pathData="M76.00,12.35 A0.65,0.65 0 1,1 75.99,12.35 Z" android:fillColor="#C4B5FD" android:fillAlpha="0.60" />
+    <path android:pathData="M23.00,28.35 A0.65,0.65 0 1,1 22.99,28.35 Z" android:fillColor="#67E8F9" android:fillAlpha="0.70" />
+    <path android:pathData="M84.00,65.30 A0.70,0.70 0 1,1 83.99,65.30 Z" android:fillColor="#FCD34D" android:fillAlpha="0.70" />
+</vector>

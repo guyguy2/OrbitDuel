@@ -7,14 +7,18 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
+import com.happypuppy.orbitduel.sim.ControlGlyph
+import com.happypuppy.orbitduel.sim.ControlIconSpec
 import com.happypuppy.orbitduel.sim.ControlInput
 import com.happypuppy.orbitduel.sim.ControlScheme
+import com.happypuppy.orbitduel.sim.PadVisualState
 import com.happypuppy.orbitduel.sim.ShipId
 import com.happypuppy.orbitduel.sim.ShipState
 import com.happypuppy.orbitduel.sim.ToroidalMath
 import com.happypuppy.orbitduel.ui.GameUiPalette
 import com.happypuppy.orbitduel.ui.GameUiPrimitives
 import com.happypuppy.orbitduel.ui.HitRect
+import com.happypuppy.orbitduel.ui.OrbitControlIcons
 import kotlin.math.atan2
 import kotlin.math.sqrt
 
@@ -289,39 +293,93 @@ class OrbitInputController {
             shapes.color = scratchColor
             shapes.circle(stickKnobX, stickKnobY, STICK_KNOB_RADIUS, 24)
 
-            // Right FIRE & SPECIAL pads with radial energy arcs
-            drawEnergyPad(shapes, fireCenterX, fireCenterY, FIRE_RADIUS, primaryFill, GameUiPalette.ACCENT_P1, firePtr != -1, blocked = false)
-            drawEnergyPad(shapes, specialCenterX, specialCenterY, SPECIAL_RADIUS, specialFill, GameUiPalette.ACCENT_P2, specialPtr != -1, blocked = titanLowCrew)
+            // Right FIRE & SPECIAL pads with radial energy arcs and crisp vector icons
+            val fireState = drawEnergyPad(shapes, fireCenterX, fireCenterY, FIRE_RADIUS, primaryFill, GameUiPalette.ACCENT_P1, firePtr != -1, blocked = false)
+            OrbitControlIcons.drawControlGlyph(
+                shapes,
+                ControlGlyph.FIRE,
+                fireCenterX,
+                fireCenterY,
+                primaryColor = if (fireState == PadVisualState.READY || fireState == PadVisualState.PRESSED) GameUiPalette.TEXT_PRIMARY else GameUiPalette.TEXT_SECONDARY,
+                secondaryColor = GameUiPalette.ACCENT_P1,
+                alpha = ControlIconSpec.resolveIconAlpha(fireState),
+                scale = 1.12f,
+            )
+
+            val specialState = drawEnergyPad(shapes, specialCenterX, specialCenterY, SPECIAL_RADIUS, specialFill, GameUiPalette.ACCENT_P2, specialPtr != -1, blocked = titanLowCrew)
+            OrbitControlIcons.drawControlGlyph(
+                shapes,
+                ControlIconSpec.resolveSpecialGlyph(titanLowCrew),
+                specialCenterX,
+                specialCenterY,
+                primaryColor = if (titanLowCrew) GameUiPalette.ACCENT_DANGER else if (specialState == PadVisualState.READY || specialState == PadVisualState.PRESSED) GameUiPalette.ACCENT_P2 else GameUiPalette.TEXT_SECONDARY,
+                secondaryColor = GameUiPalette.TEXT_PRIMARY,
+                alpha = ControlIconSpec.resolveIconAlpha(specialState),
+                scale = 1.04f,
+            )
         } else {
-            // Classic Left/Right buttons
+            // Classic Left/Right buttons with bold directional arrow icons
             drawClassicRectPad(shapes, rotLeftRect, rotLeftPtr != -1)
+            OrbitControlIcons.drawControlGlyph(
+                shapes,
+                ControlGlyph.ROTATE_LEFT,
+                rotLeftRect.x + rotLeftRect.w * 0.5f,
+                rotLeftRect.y + rotLeftRect.h * 0.5f,
+                primaryColor = GameUiPalette.TEXT_PRIMARY,
+                secondaryColor = GameUiPalette.ACCENT_P1,
+                alpha = if (rotLeftPtr != -1) 1f else 0.92f,
+                scale = 1.05f,
+            )
             drawClassicRectPad(shapes, rotRightRect, rotRightPtr != -1)
-            drawEnergyPad(shapes, classicThrustX, classicThrustY, CLASSIC_THRUST_RADIUS, 1f, GameUiPalette.ACCENT_SUCCESS, thrustPtr != -1, blocked = false)
-            drawEnergyPad(shapes, classicFireX, classicFireY, CLASSIC_FIRE_RADIUS, primaryFill, GameUiPalette.ACCENT_P1, firePtr != -1, blocked = false)
-            drawEnergyPad(shapes, classicSpecialX, classicSpecialY, CLASSIC_SPECIAL_RADIUS, specialFill, GameUiPalette.ACCENT_P2, specialPtr != -1, blocked = titanLowCrew)
+            OrbitControlIcons.drawControlGlyph(
+                shapes,
+                ControlGlyph.ROTATE_RIGHT,
+                rotRightRect.x + rotRightRect.w * 0.5f,
+                rotRightRect.y + rotRightRect.h * 0.5f,
+                primaryColor = GameUiPalette.TEXT_PRIMARY,
+                secondaryColor = GameUiPalette.ACCENT_P1,
+                alpha = if (rotRightPtr != -1) 1f else 0.92f,
+                scale = 1.05f,
+            )
+
+            val thrustState = drawEnergyPad(shapes, classicThrustX, classicThrustY, CLASSIC_THRUST_RADIUS, 1f, GameUiPalette.ACCENT_SUCCESS, thrustPtr != -1, blocked = false)
+            OrbitControlIcons.drawControlGlyph(
+                shapes,
+                ControlGlyph.THRUST,
+                classicThrustX,
+                classicThrustY,
+                primaryColor = GameUiPalette.ACCENT_SUCCESS,
+                secondaryColor = GameUiPalette.TEXT_PRIMARY,
+                alpha = ControlIconSpec.resolveIconAlpha(thrustState),
+                scale = 0.96f,
+            )
+
+            val fireState = drawEnergyPad(shapes, classicFireX, classicFireY, CLASSIC_FIRE_RADIUS, primaryFill, GameUiPalette.ACCENT_P1, firePtr != -1, blocked = false)
+            OrbitControlIcons.drawControlGlyph(
+                shapes,
+                ControlGlyph.FIRE,
+                classicFireX,
+                classicFireY,
+                primaryColor = if (fireState == PadVisualState.READY || fireState == PadVisualState.PRESSED) GameUiPalette.TEXT_PRIMARY else GameUiPalette.TEXT_SECONDARY,
+                secondaryColor = GameUiPalette.ACCENT_P1,
+                alpha = ControlIconSpec.resolveIconAlpha(fireState),
+                scale = 0.98f,
+            )
+
+            val specialState = drawEnergyPad(shapes, classicSpecialX, classicSpecialY, CLASSIC_SPECIAL_RADIUS, specialFill, GameUiPalette.ACCENT_P2, specialPtr != -1, blocked = titanLowCrew)
+            OrbitControlIcons.drawControlGlyph(
+                shapes,
+                ControlIconSpec.resolveSpecialGlyph(titanLowCrew),
+                classicSpecialX,
+                classicSpecialY,
+                primaryColor = if (titanLowCrew) GameUiPalette.ACCENT_DANGER else if (specialState == PadVisualState.READY || specialState == PadVisualState.PRESSED) GameUiPalette.ACCENT_P2 else GameUiPalette.TEXT_SECONDARY,
+                secondaryColor = GameUiPalette.TEXT_PRIMARY,
+                alpha = ControlIconSpec.resolveIconAlpha(specialState),
+                scale = 0.96f,
+            )
         }
 
         shapes.end()
-
-        // Crisp labels on pads
-        batch.begin()
-        if (scheme == ControlScheme.TWIN_THUMB) {
-            GameUiPrimitives.drawCenteredText(
-                batch, font, layout, "FIRE", fireCenterX, fireCenterY, 0.64f,
-                if (primaryFill >= 1f) GameUiPalette.TEXT_PRIMARY else GameUiPalette.TEXT_SECONDARY,
-            )
-            GameUiPrimitives.drawCenteredText(
-                batch, font, layout, if (titanLowCrew) "LOW" else "SPEC", specialCenterX, specialCenterY, 0.58f,
-                if (titanLowCrew) GameUiPalette.ACCENT_DANGER else if (specialFill >= 1f) GameUiPalette.TEXT_PRIMARY else GameUiPalette.TEXT_SECONDARY,
-            )
-        } else {
-            GameUiPrimitives.drawCenteredText(batch, font, layout, "<", rotLeftRect.x + rotLeftRect.w * 0.5f, rotLeftRect.y + rotLeftRect.h * 0.5f, 0.9f, GameUiPalette.TEXT_PRIMARY)
-            GameUiPrimitives.drawCenteredText(batch, font, layout, ">", rotRightRect.x + rotRightRect.w * 0.5f, rotRightRect.y + rotRightRect.h * 0.5f, 0.9f, GameUiPalette.TEXT_PRIMARY)
-            GameUiPrimitives.drawCenteredText(batch, font, layout, "THR", classicThrustX, classicThrustY, 0.55f, GameUiPalette.TEXT_PRIMARY)
-            GameUiPrimitives.drawCenteredText(batch, font, layout, "FIRE", classicFireX, classicFireY, 0.58f, GameUiPalette.TEXT_PRIMARY)
-            GameUiPrimitives.drawCenteredText(batch, font, layout, if (titanLowCrew) "LOW" else "SPEC", classicSpecialX, classicSpecialY, 0.54f, if (titanLowCrew) GameUiPalette.ACCENT_DANGER else GameUiPalette.TEXT_PRIMARY)
-        }
-        batch.end()
     }
 
     private fun drawEnergyPad(
@@ -333,9 +391,9 @@ class OrbitInputController {
         accent: Color,
         pressed: Boolean,
         blocked: Boolean,
-    ) {
-        val ready = fillRatio >= 0.999f && !blocked
-        val bgAlpha = if (pressed) 0.72f else if (ready) 0.52f else 0.36f
+    ): PadVisualState {
+        val state = ControlIconSpec.resolvePadVisualState(fillRatio, pressed, blocked)
+        val bgAlpha = ControlIconSpec.resolvePadAlpha(state)
         scratchColor.set(0.07f, 0.10f, 0.18f, bgAlpha)
         shapes.color = scratchColor
         shapes.circle(cx, cy, radius, 28)
@@ -346,15 +404,14 @@ class OrbitInputController {
         GameUiPrimitives.drawRingArc(shapes, cx, cy, radius - 3f, 0f, 360f, 3.6f, 28)
 
         // Live radial energy-readiness arc (starts at 12 o'clock, sweeps clockwise/CCW)
-        if (blocked) {
-            scratchColor.set(GameUiPalette.ACCENT_DANGER.r, GameUiPalette.ACCENT_DANGER.g, GameUiPalette.ACCENT_DANGER.b, 0.85f)
-        } else if (ready) {
-            scratchColor.set(accent.r, accent.g, accent.b, 0.95f)
-        } else {
-            scratchColor.set(accent.r * 0.65f, accent.g * 0.65f, accent.b * 0.65f, 0.68f)
+        when (state) {
+            PadVisualState.BLOCKED -> scratchColor.set(GameUiPalette.ACCENT_DANGER.r, GameUiPalette.ACCENT_DANGER.g, GameUiPalette.ACCENT_DANGER.b, 0.85f)
+            PadVisualState.READY, PadVisualState.PRESSED -> scratchColor.set(accent.r, accent.g, accent.b, 0.95f)
+            PadVisualState.CHARGING -> scratchColor.set(accent.r * 0.65f, accent.g * 0.65f, accent.b * 0.65f, 0.68f)
         }
         shapes.color = scratchColor
         GameUiPrimitives.drawRingArc(shapes, cx, cy, radius - 3f, 90f, 360f * fillRatio, 4.4f, 28)
+        return state
     }
 
     private fun drawClassicRectPad(shapes: ShapeRenderer, rect: HitRect, pressed: Boolean) {

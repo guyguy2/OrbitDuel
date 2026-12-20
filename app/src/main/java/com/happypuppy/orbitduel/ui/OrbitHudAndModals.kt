@@ -293,8 +293,15 @@ class OrbitHudAndModals(
         }
         GameUiPrimitives.drawRoundedRectFilled(shapes, cx - 72f, barY + 7f, 144f, 38f, 10f, pillColor)
 
-        // Pause button
+        // Pause button with crisp two-bar icon
         GameUiPrimitives.drawButtonFilled(shapes, pauseBtn, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
+        OrbitControlIcons.drawPauseIcon(
+            shapes,
+            pauseBtn.x + pauseBtn.w * 0.5f,
+            pauseBtn.y + pauseBtn.h * 0.5f,
+            GameUiPalette.TEXT_PRIMARY,
+            scale = 1.0f,
+        )
         shapes.end()
 
         batch.begin()
@@ -323,8 +330,6 @@ class OrbitHudAndModals(
         }
         GameUiPrimitives.drawCenteredText(batch, font, layout, clockStr, cx, barY + 33f, 0.66f, centerTextColor)
         GameUiPrimitives.drawCenteredText(batch, font, layout, statusStr, cx, barY + 15f, 0.44f, centerTextColor)
-
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "II", pauseBtn.x + pauseBtn.w * 0.5f, pauseBtn.y + pauseBtn.h * 0.5f, 0.72f, GameUiPalette.TEXT_PRIMARY)
         batch.end()
     }
 
@@ -421,21 +426,30 @@ class OrbitHudAndModals(
         cardRect.set(cx - 350f, cy - 246f, 700f, 492f)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
 
-        // Header controls: Back, P1/CPU tab toggle, Random, AI Difficulty
-        btnBack.set(cardRect.x + 16f, cardRect.y + cardRect.h - 60f, 96f, 48f)
-        btnExtra1.set(cardRect.x + 124f, cardRect.y + cardRect.h - 60f, 180f, 48f) // P1 / CPU target
-        btnExtra2.set(cardRect.x + 314f, cardRect.y + cardRect.h - 60f, 118f, 48f) // RANDOM
-        btnSecondary.set(cardRect.x + 442f, cardRect.y + cardRect.h - 60f, 128f, 48f) // AI Tier
-        btnPrimary.set(cardRect.x + 580f, cardRect.y + cardRect.h - 60f, 104f, 48f) // LAUNCH
+        // Header controls: Back icon, P1/CPU tab toggle, Random dice icon, AI Difficulty, Fight
+        btnBack.set(cardRect.x + 16f, cardRect.y + cardRect.h - 60f, 56f, 48f)
+        btnExtra1.set(cardRect.x + 84f, cardRect.y + cardRect.h - 60f, 212f, 48f) // P1 / CPU target
+        btnExtra2.set(cardRect.x + 308f, cardRect.y + cardRect.h - 60f, 60f, 48f) // RANDOM dice toggle
+        btnSecondary.set(cardRect.x + 380f, cardRect.y + cardRect.h - 60f, 168f, 48f) // AI Tier
+        btnPrimary.set(cardRect.x + 560f, cardRect.y + cardRect.h - 60f, 124f, 48f) // LAUNCH
 
         layoutShipGrid(cardRect.x + 18f, cardRect.y + 18f, cardRect.w - 36f, cardRect.h - 134f)
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, btnBack, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
+        OrbitControlIcons.drawBackArrowIcon(shapes, btnBack.x + btnBack.w * 0.5f, btnBack.y + btnBack.h * 0.5f, GameUiPalette.TEXT_PRIMARY, scale = 1.05f)
         GameUiPrimitives.drawButtonFilled(shapes, btnExtra1, GameUiPalette.SURFACE_ELEVATED, if (quickEditingCpu) GameUiPalette.ACCENT_P2 else GameUiPalette.ACCENT_P1, 10f)
         val isRnd = if (quickEditingCpu) engine.quickP2Random else engine.quickP1Random
         GameUiPrimitives.drawButtonFilled(shapes, btnExtra2, if (isRnd) GameUiPalette.ACCENT_P2 else GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
+        OrbitControlIcons.drawDiceIcon(
+            shapes,
+            btnExtra2.x + btnExtra2.w * 0.5f,
+            btnExtra2.y + btnExtra2.h * 0.5f,
+            bodyColor = if (isRnd) GameUiPalette.DARK_ON_ACCENT else GameUiPalette.TEXT_PRIMARY,
+            pipColor = if (isRnd) GameUiPalette.ACCENT_P2 else GameUiPalette.BG_CANVAS,
+            scale = 1.05f,
+        )
         GameUiPrimitives.drawButtonFilled(shapes, btnSecondary, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_PLANET, 10f)
         GameUiPrimitives.drawButtonFilled(shapes, btnPrimary, GameUiPalette.ACCENT_P1, null, 10f)
 
@@ -444,10 +458,8 @@ class OrbitHudAndModals(
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "< BACK", btnBack.x + btnBack.w * 0.5f, btnBack.y + btnBack.h * 0.5f, 0.54f, GameUiPalette.TEXT_PRIMARY)
         val editLabel = if (quickEditingCpu) "PICK: CPU (P2)" else "PICK: YOU (P1)"
         GameUiPrimitives.drawCenteredText(batch, font, layout, editLabel, btnExtra1.x + btnExtra1.w * 0.5f, btnExtra1.y + btnExtra1.h * 0.5f, 0.52f, if (quickEditingCpu) GameUiPalette.ACCENT_P2 else GameUiPalette.ACCENT_P1)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "RANDOM", btnExtra2.x + btnExtra2.w * 0.5f, btnExtra2.y + btnExtra2.h * 0.5f, 0.52f, if (isRnd) GameUiPalette.DARK_ON_ACCENT else GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "AI: ${engine.settings.selectedDifficulty.name}", btnSecondary.x + btnSecondary.w * 0.5f, btnSecondary.y + btnSecondary.h * 0.5f, 0.50f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "FIGHT!", btnPrimary.x + btnPrimary.w * 0.5f, btnPrimary.y + btnPrimary.h * 0.5f, 0.62f, GameUiPalette.DARK_ON_ACCENT)
 
@@ -476,16 +488,16 @@ class OrbitHudAndModals(
         cardRect.set(cx - 360f, cy - 248f, 720f, 496f)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P2)
 
-        btnBack.set(cardRect.x + 14f, cardRect.y + cardRect.h - 58f, 92f, 48f)
+        btnBack.set(cardRect.x + 14f, cardRect.y + cardRect.h - 58f, 56f, 48f)
         val totalPts = ShipCatalog.squadPoints(engine.draftSquad)
         val valid = ShipCatalog.isValidSquad(engine.draftSquad)
-        btnPrimary.set(cardRect.x + cardRect.w - 134f, cardRect.y + cardRect.h - 58f, 120f, 48f)
+        btnPrimary.set(cardRect.x + cardRect.w - 120f, cardRect.y + cardRect.h - 58f, 106f, 48f)
 
         // 3 Squad Slots centered in top strip
-        val slotW = 148f
-        val slotStartX = cardRect.x + 118f
+        val slotW = 162f
+        val slotStartX = cardRect.x + 82f
         for (i in 0 until 3) {
-            draftSlotBtns[i].set(slotStartX + i * (slotW + 8f), cardRect.y + cardRect.h - 58f, slotW, 48f)
+            draftSlotBtns[i].set(slotStartX + i * (slotW + 10f), cardRect.y + cardRect.h - 58f, slotW, 48f)
         }
 
         // 4 Presets + Random row
@@ -500,6 +512,7 @@ class OrbitHudAndModals(
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, btnBack, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
+        OrbitControlIcons.drawBackArrowIcon(shapes, btnBack.x + btnBack.w * 0.5f, btnBack.y + btnBack.h * 0.5f, GameUiPalette.TEXT_PRIMARY, scale = 1.05f)
         GameUiPrimitives.drawButtonFilled(shapes, btnPrimary, if (valid) GameUiPalette.ACCENT_P2 else GameUiPalette.BORDER_SUBTLE, null, 10f)
 
         for (i in 0 until 3) {
@@ -525,7 +538,6 @@ class OrbitHudAndModals(
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "< BACK", btnBack.x + btnBack.w * 0.5f, btnBack.y + btnBack.h * 0.5f, 0.52f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "LAUNCH", btnPrimary.x + btnPrimary.w * 0.5f, btnPrimary.y + btnPrimary.h * 0.5f, 0.58f, if (valid) GameUiPalette.DARK_ON_ACCENT else GameUiPalette.TEXT_SECONDARY)
 
         for (i in 0 until 3) {
@@ -570,21 +582,21 @@ class OrbitHudAndModals(
         cardRect.set(cx - 350f, cy - 246f, 700f, 492f)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_SUCCESS)
 
-        btnBack.set(cardRect.x + 16f, cardRect.y + cardRect.h - 60f, 100f, 48f)
+        btnBack.set(cardRect.x + 16f, cardRect.y + cardRect.h - 60f, 56f, 48f)
         btnPrimary.set(cardRect.x + cardRect.w - 166f, cardRect.y + cardRect.h - 60f, 150f, 48f)
         layoutShipGrid(cardRect.x + 18f, cardRect.y + 18f, cardRect.w - 36f, cardRect.h - 134f)
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, btnBack, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
+        OrbitControlIcons.drawBackArrowIcon(shapes, btnBack.x + btnBack.w * 0.5f, btnBack.y + btnBack.h * 0.5f, GameUiPalette.TEXT_PRIMARY, scale = 1.05f)
         GameUiPrimitives.drawButtonFilled(shapes, btnPrimary, GameUiPalette.ACCENT_SUCCESS, null, 10f)
         renderShipGridCardsShapes(shapes, engine.gauntletShip, engine)
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "< BACK", btnBack.x + btnBack.w * 0.5f, btnBack.y + btnBack.h * 0.5f, 0.54f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "START", btnPrimary.x + btnPrimary.w * 0.5f, btnPrimary.y + btnPrimary.h * 0.5f, 0.62f, GameUiPalette.DARK_ON_ACCENT)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "ARCADE GAUNTLET (6 BOUTS)", cx - 24f, cardRect.y + cardRect.h - 36f, 0.64f, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "ARCADE GAUNTLET (6 BOUTS)", cardRect.x + 303f, cardRect.y + cardRect.h - 36f, 0.64f, GameUiPalette.ACCENT_SUCCESS)
 
         val bestMs = engine.records.bestGauntletTimeMs
         val bestStr = if (bestMs > 0L) formatClock(bestMs / 1000f) else "--:--"
@@ -851,7 +863,7 @@ class OrbitHudAndModals(
         GameUiPrimitives.drawCenteredText(batch, font, layout, "HOW TO PLAY ORBIT DUEL", cx, cardRect.y + 394f, 0.86f, GameUiPalette.ACCENT_P1)
         val lines = listOf(
             "1. CONTROLS: Tilt left stick to steer & thrust. Release to drift.",
-            "   Tap FIRE (Cyan) for Primary, SPEC (Amber) for Special.",
+            "   Tap Crosshair (Cyan) for Primary, Starburst (Amber) for Special.",
             "   Switch to Classic Buttons anytime in Settings.",
             "2. GRAVITY WHIP: Skim the central planet's dashed orbital ring",
             "   and release thrust to slingshot past your engine speed cap!",
