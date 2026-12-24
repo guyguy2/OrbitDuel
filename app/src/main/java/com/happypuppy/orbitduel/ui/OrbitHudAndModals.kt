@@ -1026,9 +1026,10 @@ class OrbitHudAndModals(
         btn2.set(bx + halfW + 12f, cardRect.y + 92f, halfW, 48f)
         btn3.set(bx, cardRect.y + 28f, bw, 50f)
 
+        val trustPillW = 404f
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        GameUiPrimitives.drawRoundedRectFilled(shapes, cx - 170f, cardRect.y + 206f, 340f, 34f, 17f, GameUiPalette.SURFACE_ELEVATED)
+        GameUiPrimitives.drawRoundedRectFilled(shapes, cx - trustPillW * 0.5f, cardRect.y + 206f, trustPillW, 34f, 17f, GameUiPalette.SURFACE_ELEVATED)
         GameUiPrimitives.drawButtonFilled(shapes, btn1, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_P1, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, btn2, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_P2, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, btn3, GameUiPalette.ACCENT_P1, null, 12f)
@@ -1043,8 +1044,13 @@ class OrbitHudAndModals(
         GameUiPrimitives.drawCenteredText(batch, font, layout, "ORBIT DUEL", cx, cardRect.y + 330f, 0.94f, GameUiPalette.ACCENT_P1)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "VERSION ${buildInfo.versionName} (${buildInfo.versionCode})", cx, cardRect.y + 296f, 0.52f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "16-Bit Asymmetric Gravity-Well Arena Combat", cx, cardRect.y + 264f, 0.48f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "Offline-first - No data collected", cx, cardRect.y + 223f, 0.50f, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "HappyPuppyApps  |  MIT License", cx, cardRect.y + 172f, 0.46f, GameUiPalette.TEXT_SECONDARY)
+        val trustText = "Offline - Ad-free - No data collected"
+        val trustMaxW = trustPillW - 24f
+        font.data.setScale(0.46f)
+        layout.setText(font, trustText)
+        val trustScale = if (layout.width > trustMaxW && layout.width > 0f) 0.46f * (trustMaxW / layout.width) else 0.46f
+        GameUiPrimitives.drawCenteredText(batch, font, layout, trustText, cx, cardRect.y + 223f, trustScale, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "Happy Puppy Apps  |  MIT License", cx, cardRect.y + 172f, 0.46f, GameUiPalette.TEXT_SECONDARY)
 
         GameUiPrimitives.drawCenteredText(batch, font, layout, "PRIVACY POLICY", btn1.x + btn1.w * 0.5f, btn1.y + btn1.h * 0.5f, 0.50f, GameUiPalette.ACCENT_P1)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "RATE ON PLAY", btn2.x + btn2.w * 0.5f, btn2.y + btn2.h * 0.5f, 0.50f, GameUiPalette.ACCENT_P2)
