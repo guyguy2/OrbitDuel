@@ -52,7 +52,7 @@ class AppIconAssetsTest {
         for (fileName in listOf("ic_launcher.xml", "ic_launcher_round.xml")) {
             val xml = File(appDir, "src/main/res/mipmap-anydpi/$fileName").readText()
             assertTrue("$fileName must reference ic_launcher_background", xml.contains("@drawable/ic_launcher_background"))
-            assertTrue("$fileName must reference ic_launcher_foreground", xml.contains("@drawable/ic_launcher_foreground"))
+            assertTrue("$fileName must reference ic_launcher_foreground", xml.contains("@mipmap/ic_launcher_foreground"))
             assertTrue("$fileName must reference ic_launcher_monochrome", xml.contains("@drawable/ic_launcher_monochrome"))
         }
         assertTrue(
@@ -71,7 +71,7 @@ class AppIconAssetsTest {
         val vertexRegex = Regex("""([ML])\s*([0-9]+(?:\.[0-9]+)?)\s*,\s*([0-9]+(?:\.[0-9]+)?)""")
         val safeRadius = 33.0 // 66dp diameter centered inside 108dp canvas
 
-        for (fileName in listOf("ic_launcher_foreground.xml", "ic_launcher_monochrome.xml")) {
+        for (fileName in listOf("ic_launcher_monochrome.xml")) {
             val xml = File(appDir, "src/main/res/drawable/$fileName").readText()
             var maxRadius = 0.0
             var worstPoint = ""
