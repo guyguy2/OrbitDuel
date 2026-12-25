@@ -83,4 +83,30 @@ class ControlIconSpecTest {
         assertFalse(ControlIconSpec.meetsMinTouchTarget(47.9f, 48f))
         assertFalse(ControlIconSpec.meetsMinTouchTarget(48f, 47.9f))
     }
+
+    @Test
+    fun audioAndHapticsGlyphResolversSwitchToMutedVariants() {
+        assertEquals(ControlGlyph.SPEAKER, ControlIconSpec.resolveSpeakerGlyph(enabled = true))
+        assertEquals(ControlGlyph.SPEAKER_MUTED, ControlIconSpec.resolveSpeakerGlyph(enabled = false))
+        assertEquals(ControlGlyph.MUSIC_NOTE, ControlIconSpec.resolveMusicGlyph(enabled = true))
+        assertEquals(ControlGlyph.MUSIC_MUTED, ControlIconSpec.resolveMusicGlyph(enabled = false))
+        assertEquals(ControlGlyph.HAPTICS, ControlIconSpec.resolveHapticsGlyph(enabled = true))
+        assertEquals(ControlGlyph.HAPTICS_MUTED, ControlIconSpec.resolveHapticsGlyph(enabled = false))
+    }
+
+    @Test
+    fun uiControlRegistryHasUniqueIdsContentDescriptionsAnd48UnitMinimums() {
+        val registry = ControlIconSpec.UI_CONTROL_REGISTRY
+        val ids = registry.map { it.id }
+        assertEquals("Registry IDs must be unique", ids.size, ids.toSet().size)
+        assertTrue("Registry must include modal close X and settings audio icons", registry.size >= 19)
+
+        for (entry in registry) {
+            assertTrue("${entry.id} contentDescription must be non-blank", entry.contentDescription.isNotBlank())
+            assertTrue(
+                "${entry.id} min size ${entry.minWidth}x${entry.minHeight} must be >= 48",
+                ControlIconSpec.meetsMinTouchTarget(entry.minWidth, entry.minHeight),
+            )
+        }
+    }
 }

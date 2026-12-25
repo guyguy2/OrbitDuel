@@ -62,6 +62,7 @@ class OrbitHudAndModals(
     private val btnSecondary = HitRect()
     private val btnExtra1 = HitRect()
     private val btnExtra2 = HitRect()
+    private val headerCloseBtn = HitRect()
     private val shipCells = Array(6) { HitRect() }
     private val presetBtns = Array(5) { HitRect() }
     private val draftSlotBtns = Array(3) { HitRect() }
@@ -380,13 +381,20 @@ class OrbitHudAndModals(
 
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
 
+        val titleIconSize = 18f
+        val titleIconGap = 8f
+        val htpLeft = btn4.x + (btn4.w - (titleIconSize + titleIconGap + measureTextWidth(font, layout, "HOW TO PLAY", OrbitTypography.COMPACT_CTA))) * 0.5f
+        val setLeft = btn5.x + (btn5.w - (titleIconSize + titleIconGap + measureTextWidth(font, layout, "SETTINGS", OrbitTypography.COMPACT_CTA))) * 0.5f
+
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, btn1, GameUiPalette.ACCENT_P1, null, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, btn2, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_P2, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, btn3, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_SUCCESS, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, btn4, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 12f)
+        OrbitControlIcons.drawHelpIcon(shapes, htpLeft + titleIconSize * 0.5f, btn4.centerY, GameUiPalette.ACCENT_P1, GameUiPalette.SURFACE_ELEVATED, scale = 0.72f)
         GameUiPrimitives.drawButtonFilled(shapes, btn5, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 12f)
+        OrbitControlIcons.drawSettingsGearIcon(shapes, setLeft + titleIconSize * 0.5f, btn5.centerY, GameUiPalette.ACCENT_P1, GameUiPalette.SURFACE_ELEVATED, scale = 0.72f)
         shapes.end()
 
         batch.begin()
@@ -396,8 +404,8 @@ class OrbitHudAndModals(
         GameUiPrimitives.drawCenteredText(batch, font, layout, "QUICK DUEL (1V1)", cx, btn1.centerY, OrbitTypography.TITLE_PRIMARY_CTA, GameUiPalette.DARK_ON_ACCENT)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "SQUAD CLASH (3V3)", cx, btn2.centerY, OrbitTypography.TITLE_SECONDARY_CTA, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "ARCADE GAUNTLET", cx, btn3.centerY, OrbitTypography.TITLE_SECONDARY_CTA, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "HOW TO PLAY", btn4.centerX, btn4.centerY, OrbitTypography.COMPACT_CTA, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "SETTINGS", btn5.centerX, btn5.centerY, OrbitTypography.COMPACT_CTA, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "HOW TO PLAY", htpLeft + titleIconSize + titleIconGap, btn4.centerY, OrbitTypography.COMPACT_CTA, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "SETTINGS", setLeft + titleIconSize + titleIconGap, btn5.centerY, OrbitTypography.COMPACT_CTA, GameUiPalette.TEXT_PRIMARY)
 
         val rec = engine.records
         val stars = ShipId.entries.count { rec.hasGauntletStar(it) }
@@ -492,9 +500,22 @@ class OrbitHudAndModals(
             val border = if (i == draftEditingSlot) GameUiPalette.ACCENT_P1 else GameUiPalette.BORDER_SUBTLE
             GameUiPrimitives.drawButtonFilled(shapes, draftSlotBtns[i], GameUiPalette.SURFACE_ELEVATED, border, 10f)
         }
+        val rndR = presetBtns[4]
+        val diceSize = 18f
+        val diceGap = 6f
+        val rndPairLeft = rndR.x + (rndR.w - (diceSize + diceGap + measureTextWidth(font, layout, "RANDOM 3V3", OrbitTypography.DRAFT_RANDOM_LABEL))) * 0.5f
+
         for (i in 0 until 5) {
             GameUiPrimitives.drawButtonFilled(shapes, presetBtns[i], GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 8f)
         }
+        OrbitControlIcons.drawDiceIcon(
+            shapes,
+            rndPairLeft + diceSize * 0.5f,
+            rndR.centerY,
+            bodyColor = GameUiPalette.ACCENT_P2,
+            pipColor = GameUiPalette.BG_CANVAS,
+            scale = 0.72f,
+        )
 
         // Budget progress bar (left) clear of right-aligned budget label
         GameUiPrimitives.drawRoundedRectFilled(
@@ -540,10 +561,9 @@ class OrbitHudAndModals(
                 OrbitTypography.DRAFT_PRESET_POINTS, GameUiPalette.TEXT_SECONDARY,
             )
         }
-        val rndR = presetBtns[4]
-        GameUiPrimitives.drawCenteredText(
+        GameUiPrimitives.drawLeftText(
             batch, font, layout, "RANDOM 3V3",
-            rndR.centerX, rndR.centerY, OrbitTypography.DRAFT_RANDOM_LABEL, GameUiPalette.ACCENT_P2,
+            rndPairLeft + diceSize + diceGap, rndR.centerY, OrbitTypography.DRAFT_RANDOM_LABEL, GameUiPalette.ACCENT_P2,
         )
 
         GameUiPrimitives.drawRightText(
@@ -717,20 +737,29 @@ class OrbitHudAndModals(
         OrbitUiLayout.layoutPauseModal(leftX, bottomY, worldW, worldH, cardRect, btn1, btn2, btn3, btn4)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
 
+        val iconSize = 18f
+        val iconGap = 8f
+        val rstLeft = btn2.x + (btn2.w - (iconSize + iconGap + measureTextWidth(font, layout, "RESTART MATCH", OrbitTypography.ACTION_CTA))) * 0.5f
+        val setLeft = btn3.x + (btn3.w - (iconSize + iconGap + measureTextWidth(font, layout, "SETTINGS", OrbitTypography.ACTION_CTA))) * 0.5f
+        val menuLeft = btn4.x + (btn4.w - (iconSize + iconGap + measureTextWidth(font, layout, "MAIN MENU", OrbitTypography.ACTION_CTA))) * 0.5f
+
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, btn1, GameUiPalette.ACCENT_P1, null, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, btn2, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 12f)
+        OrbitControlIcons.drawRestartIcon(shapes, rstLeft + iconSize * 0.5f, btn2.centerY, GameUiPalette.TEXT_PRIMARY, scale = 0.72f)
         GameUiPrimitives.drawButtonFilled(shapes, btn3, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 12f)
+        OrbitControlIcons.drawSettingsGearIcon(shapes, setLeft + iconSize * 0.5f, btn3.centerY, GameUiPalette.ACCENT_P1, GameUiPalette.SURFACE_ELEVATED, scale = 0.72f)
         GameUiPrimitives.drawButtonFilled(shapes, btn4, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_DANGER, 12f)
+        OrbitControlIcons.drawHomeIcon(shapes, menuLeft + iconSize * 0.5f, btn4.centerY, GameUiPalette.ACCENT_DANGER, GameUiPalette.SURFACE_ELEVATED, scale = 0.70f)
         shapes.end()
 
         batch.begin()
         GameUiPrimitives.drawCenteredText(batch, font, layout, "PAUSED", cx, cardRect.y + 306f, OrbitTypography.PAUSE_TITLE, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "RESUME", cx, btn1.centerY, OrbitTypography.MODAL_PRIMARY_CTA, GameUiPalette.DARK_ON_ACCENT)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESTART MATCH", cx, btn2.centerY, OrbitTypography.ACTION_CTA, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "SETTINGS", cx, btn3.centerY, OrbitTypography.ACTION_CTA, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "MAIN MENU", cx, btn4.centerY, OrbitTypography.ACTION_CTA, GameUiPalette.ACCENT_DANGER)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "RESTART MATCH", rstLeft + iconSize + iconGap, btn2.centerY, OrbitTypography.ACTION_CTA, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "SETTINGS", setLeft + iconSize + iconGap, btn3.centerY, OrbitTypography.ACTION_CTA, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "MAIN MENU", menuLeft + iconSize + iconGap, btn4.centerY, OrbitTypography.ACTION_CTA, GameUiPalette.ACCENT_DANGER)
         batch.end()
     }
 
@@ -755,11 +784,16 @@ class OrbitHudAndModals(
             if (p1Won) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.ACCENT_DANGER,
         )
 
+        val menuIconSize = 18f
+        val menuIconGap = 8f
+        val menuLeft = btn3.x + (btn3.w - (menuIconSize + menuIconGap + measureTextWidth(font, layout, "MAIN MENU", OrbitTypography.ACTION_CTA))) * 0.5f
+
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, btn1, GameUiPalette.ACCENT_P1, null, 12f)
         if (isQuick) GameUiPrimitives.drawButtonFilled(shapes, btn2, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_P2, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, btn3, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 12f)
+        OrbitControlIcons.drawHomeIcon(shapes, menuLeft + menuIconSize * 0.5f, btn3.centerY, GameUiPalette.TEXT_PRIMARY, GameUiPalette.SURFACE_ELEVATED, scale = 0.70f)
         shapes.end()
 
         batch.begin()
@@ -778,7 +812,7 @@ class OrbitHudAndModals(
         if (isQuick) {
             GameUiPrimitives.drawCenteredText(batch, font, layout, "SWAP SHIPS & REMATCH", cx, btn2.centerY, OrbitTypography.COMPACT_CTA, GameUiPalette.ACCENT_P2)
         }
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "MAIN MENU", cx, btn3.centerY, OrbitTypography.ACTION_CTA, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "MAIN MENU", menuLeft + menuIconSize + menuIconGap, btn3.centerY, OrbitTypography.ACTION_CTA, GameUiPalette.TEXT_PRIMARY)
         batch.end()
     }
 
@@ -793,11 +827,13 @@ class OrbitHudAndModals(
         worldH: Float,
     ) {
         val cx = leftX + worldW * 0.5f
-        OrbitUiLayout.layoutHowToPlayModal(leftX, bottomY, worldW, worldH, cardRect, btnBack)
+        OrbitUiLayout.layoutHowToPlayModal(leftX, bottomY, worldW, worldH, cardRect, btnBack, headerCloseBtn)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
+        GameUiPrimitives.drawButtonFilled(shapes, headerCloseBtn, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
+        OrbitControlIcons.drawCloseIcon(shapes, headerCloseBtn.centerX, headerCloseBtn.centerY, GameUiPalette.TEXT_PRIMARY, scale = 0.90f)
         GameUiPrimitives.drawButtonFilled(shapes, btnBack, GameUiPalette.ACCENT_P1, null, 12f)
         shapes.end()
 
@@ -842,9 +878,17 @@ class OrbitHudAndModals(
         val rightColX = settingBtns[3].x
 
         val s = engine.settings
+        val iconOff = OrbitUiLayout.SETTINGS_ICON_CENTER_OFFSET
+        val aboutIconSize = 18f
+        val aboutIconGap = 8f
+        val aboutBtn = settingBtns[8]
+        val aboutPairLeft = aboutBtn.x + (aboutBtn.w - (aboutIconSize + aboutIconGap + measureTextWidth(font, layout, "ABOUT ORBIT DUEL", OrbitTypography.SETTINGS_ACTION_CTA))) * 0.5f
+
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        GameUiPrimitives.drawButtonFilled(shapes, btnBack, GameUiPalette.ACCENT_P1, null, 10f)
+        // Top-right X close icon button (replaces DONE text)
+        GameUiPrimitives.drawButtonFilled(shapes, btnBack, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
+        OrbitControlIcons.drawCloseIcon(shapes, btnBack.centerX, btnBack.centerY, GameUiPalette.TEXT_PRIMARY, scale = 0.90f)
         for (i in 0 until 9) {
             val border = when (i) {
                 7 -> GameUiPalette.ACCENT_DANGER
@@ -853,20 +897,41 @@ class OrbitHudAndModals(
             }
             GameUiPrimitives.drawButtonFilled(shapes, settingBtns[i], GameUiPalette.SURFACE_ELEVATED, border, 10f)
         }
+        // Leading category icons (with muted slash when OFF)
+        OrbitControlIcons.drawSpeakerIcon(
+            shapes, settingBtns[0].x + iconOff, settingBtns[0].centerY,
+            if (s.soundEnabled) GameUiPalette.ACCENT_P1 else GameUiPalette.ACCENT_DANGER,
+            muted = !s.soundEnabled, scale = 0.85f,
+        )
+        OrbitControlIcons.drawMusicNoteIcon(
+            shapes, settingBtns[1].x + iconOff, settingBtns[1].centerY,
+            if (s.musicEnabled) GameUiPalette.ACCENT_P1 else GameUiPalette.ACCENT_DANGER,
+            muted = !s.musicEnabled, scale = 0.85f,
+        )
+        OrbitControlIcons.drawHapticsIcon(
+            shapes, settingBtns[2].x + iconOff, settingBtns[2].centerY,
+            if (s.hapticsEnabled) GameUiPalette.ACCENT_P1 else GameUiPalette.ACCENT_DANGER,
+            GameUiPalette.SURFACE_ELEVATED,
+            muted = !s.hapticsEnabled, scale = 0.85f,
+        )
+        OrbitControlIcons.drawInfoIcon(
+            shapes, aboutPairLeft + aboutIconSize * 0.5f, aboutBtn.centerY,
+            GameUiPalette.ACCENT_P1, GameUiPalette.SURFACE_ELEVATED, scale = 0.72f,
+        )
         shapes.end()
 
         batch.begin()
         GameUiPrimitives.drawLeftText(batch, font, layout, "SETTINGS", cardRect.x + 22f, cardRect.y + cardRect.h - 34f, OrbitTypography.SETTINGS_TITLE, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "DONE", btnBack.centerX, btnBack.centerY, OrbitTypography.COMPACT_CTA, GameUiPalette.DARK_ON_ACCENT)
 
         GameUiPrimitives.drawLeftText(batch, font, layout, "AUDIO & FEEDBACK", leftColX, cardRect.y + 388f, OrbitTypography.CAPTION, GameUiPalette.ACCENT_P1)
         GameUiPrimitives.drawLeftText(batch, font, layout, "CONTROLS & GAMEPLAY", rightColX, cardRect.y + 388f, OrbitTypography.CAPTION, GameUiPalette.ACCENT_P1)
         GameUiPrimitives.drawLeftText(batch, font, layout, "ACCESSIBILITY", rightColX, cardRect.y + 220f, OrbitTypography.CAPTION, GameUiPalette.ACCENT_P1)
         GameUiPrimitives.drawLeftText(batch, font, layout, "DATA & ABOUT", leftColX, cardRect.y + 160f, OrbitTypography.CAPTION, GameUiPalette.ACCENT_P1)
 
-        drawSettingRowText(batch, font, layout, settingBtns[0], "Sound Effects", if (s.soundEnabled) "ON" else "OFF", s.soundEnabled)
-        drawSettingRowText(batch, font, layout, settingBtns[1], "Music", if (s.musicEnabled) "ON" else "OFF", s.musicEnabled)
-        drawSettingRowText(batch, font, layout, settingBtns[2], "Haptics", if (s.hapticsEnabled) "ON" else "OFF", s.hapticsEnabled)
+        val iconTextLeft = OrbitUiLayout.SETTINGS_ICON_TEXT_LEFT
+        drawSettingRowText(batch, font, layout, settingBtns[0], "Sound Effects", if (s.soundEnabled) "ON" else "OFF", s.soundEnabled, leftInset = iconTextLeft)
+        drawSettingRowText(batch, font, layout, settingBtns[1], "Music", if (s.musicEnabled) "ON" else "OFF", s.musicEnabled, leftInset = iconTextLeft)
+        drawSettingRowText(batch, font, layout, settingBtns[2], "Haptics", if (s.hapticsEnabled) "ON" else "OFF", s.hapticsEnabled, leftInset = iconTextLeft)
         drawSettingRowText(batch, font, layout, settingBtns[3], "Controls", if (s.controlScheme == ControlScheme.TWIN_THUMB) "TWIN-THUMB" else "CLASSIC", true)
         drawSettingRowText(batch, font, layout, settingBtns[4], "Default AI", s.selectedDifficulty.name, true)
         val effReduced = s.reducedMotion || buildInfo.systemReducedMotionProvider()
@@ -874,8 +939,14 @@ class OrbitHudAndModals(
         drawSettingRowText(batch, font, layout, settingBtns[6], "Faction Rings", if (s.highContrastRings) "ON" else "OFF", s.highContrastRings)
 
         GameUiPrimitives.drawCenteredText(batch, font, layout, "RESET RECORDS", settingBtns[7].centerX, settingBtns[7].centerY, OrbitTypography.SETTINGS_ACTION_CTA, GameUiPalette.ACCENT_DANGER)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "ABOUT ORBIT DUEL", settingBtns[8].centerX, settingBtns[8].centerY, OrbitTypography.SETTINGS_ACTION_CTA, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "ABOUT ORBIT DUEL", aboutPairLeft + aboutIconSize + aboutIconGap, aboutBtn.centerY, OrbitTypography.SETTINGS_ACTION_CTA, GameUiPalette.ACCENT_P1)
         batch.end()
+    }
+
+    private fun measureTextWidth(font: BitmapFont, layout: GlyphLayout, text: String, scale: Float): Float {
+        font.data.setScale(scale)
+        layout.setText(font, text)
+        return layout.width
     }
 
     private fun drawSettingRowText(
@@ -886,8 +957,9 @@ class OrbitHudAndModals(
         label: String,
         value: String,
         active: Boolean,
+        leftInset: Float = 14f,
     ) {
-        GameUiPrimitives.drawLeftText(batch, font, layout, label, rect.x + 14f, rect.centerY, OrbitTypography.BODY_PRIMARY, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, label, rect.x + leftInset, rect.centerY, OrbitTypography.BODY_PRIMARY, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawRightText(
             batch, font, layout, value, rect.x + rect.w - 14f, rect.centerY, OrbitTypography.BODY_SECONDARY,
             if (active) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.TEXT_SECONDARY,
@@ -934,11 +1006,13 @@ class OrbitHudAndModals(
         worldH: Float,
     ) {
         val cx = leftX + worldW * 0.5f
-        OrbitUiLayout.layoutAboutModal(leftX, bottomY, worldW, worldH, cardRect, trustPillRect, btn1, btn2, btn3)
+        OrbitUiLayout.layoutAboutModal(leftX, bottomY, worldW, worldH, cardRect, trustPillRect, btn1, btn2, btn3, headerCloseBtn)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
+        GameUiPrimitives.drawButtonFilled(shapes, headerCloseBtn, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
+        OrbitControlIcons.drawCloseIcon(shapes, headerCloseBtn.centerX, headerCloseBtn.centerY, GameUiPalette.TEXT_PRIMARY, scale = 0.90f)
         GameUiPrimitives.drawRoundedRectFilled(shapes, trustPillRect.x, trustPillRect.y, trustPillRect.w, trustPillRect.h, 17f, GameUiPalette.SURFACE_ELEVATED)
         GameUiPrimitives.drawButtonFilled(shapes, btn1, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_P1, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, btn2, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_P2, 12f)
@@ -976,7 +1050,7 @@ class OrbitHudAndModals(
         // 1. Global modals
         when (activeModal) {
             OverlayModal.HOW_TO_PLAY -> {
-                if (btnBack.contains(wx, wy)) {
+                if (headerCloseBtn.contains(wx, wy) || btnBack.contains(wx, wy)) {
                     activeModal = OverlayModal.NONE
                     onUiClick()
                 }
@@ -1000,7 +1074,7 @@ class OrbitHudAndModals(
                 } else if (btn2.contains(wx, wy)) {
                     onUiClick()
                     onOpenRateApp()
-                } else if (btn3.contains(wx, wy)) {
+                } else if (headerCloseBtn.contains(wx, wy) || btn3.contains(wx, wy)) {
                     activeModal = OverlayModal.SETTINGS
                     onUiClick()
                 }

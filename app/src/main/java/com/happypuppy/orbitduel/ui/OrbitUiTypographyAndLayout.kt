@@ -149,18 +149,24 @@ object OrbitUiLayout {
     // Squad Draft widened geometry (860 x 496 inside 960 x 540 base viewport)
     const val DRAFT_CARD_W = 860f
     const val DRAFT_CARD_H = 496f
-    const val DRAFT_CARD_PAD = 14f
+    const val DRAFT_CARD_PAD = 12f
     const val DRAFT_BACK_W = 56f
     const val DRAFT_LAUNCH_W = 114f
     const val DRAFT_SLOT_W = 206f
     const val DRAFT_SLOT_GAP = 10f
-    const val DRAFT_PRESET_W = 168f
-    const val DRAFT_RANDOM_W = 136f
+    const val DRAFT_PRESET_W = 164f
+    const val DRAFT_RANDOM_W = 156f
     const val DRAFT_PRESET_GAP = 6f
     const val DRAFT_BTN_H = 48f
     const val DRAFT_PRESET_LINE_OFFSET = 9.5f
     const val DRAFT_BUDGET_BAR_RESERVE = 230f
     const val DRAFT_BUDGET_BAR_H = 10f
+
+    // Shared modal header X close button & Settings icon row metrics
+    const val HEADER_CLOSE_SIZE = 48f
+    const val HEADER_CLOSE_INSET = 12f
+    const val SETTINGS_ICON_CENTER_OFFSET = 24f
+    const val SETTINGS_ICON_TEXT_LEFT = 42f
 
     // Warp Banner geometry (widened to fit longest "VANGUARD  VS  VANGUARD" headline)
     const val WARP_BANNER_W = 436f
@@ -404,11 +410,18 @@ object OrbitUiLayout {
         worldH: Float,
         outCard: HitRect,
         outDoneBtn: HitRect,
+        outHeaderCloseBtn: HitRect? = null,
     ) {
         val cx = leftX + worldW * 0.5f
         val cy = bottomY + worldH * 0.5f
         outCard.set(cx - 320f, cy - 216f, 640f, 432f)
         outDoneBtn.set(cx - 100f, outCard.y + 22f, 200f, 50f)
+        outHeaderCloseBtn?.set(
+            outCard.right - HEADER_CLOSE_INSET - HEADER_CLOSE_SIZE,
+            outCard.top - HEADER_CLOSE_INSET - HEADER_CLOSE_SIZE,
+            HEADER_CLOSE_SIZE,
+            HEADER_CLOSE_SIZE,
+        )
     }
 
     fun layoutSettingsModal(
@@ -423,7 +436,12 @@ object OrbitUiLayout {
         val cx = leftX + worldW * 0.5f
         val cy = bottomY + worldH * 0.5f
         outCard.set(cx - 330f, cy - 238f, 660f, 476f)
-        outDoneBtn.set(outCard.x + outCard.w - 114f, outCard.y + outCard.h - 58f, 98f, 48f)
+        outDoneBtn.set(
+            outCard.right - HEADER_CLOSE_INSET - HEADER_CLOSE_SIZE,
+            outCard.top - HEADER_CLOSE_INSET - HEADER_CLOSE_SIZE,
+            HEADER_CLOSE_SIZE,
+            HEADER_CLOSE_SIZE,
+        )
 
         val colW = 304f
         val leftColX = outCard.x + 18f
@@ -467,6 +485,7 @@ object OrbitUiLayout {
         outPrivacyBtn: HitRect,
         outRateBtn: HitRect,
         outCloseBtn: HitRect,
+        outHeaderCloseBtn: HitRect? = null,
     ) {
         val cx = leftX + worldW * 0.5f
         val cy = bottomY + worldH * 0.5f
@@ -478,5 +497,11 @@ object OrbitUiLayout {
         outPrivacyBtn.set(bx, outCard.y + 92f, halfW, 48f)
         outRateBtn.set(bx + halfW + 12f, outCard.y + 92f, halfW, 48f)
         outCloseBtn.set(bx, outCard.y + 28f, bw, 50f)
+        outHeaderCloseBtn?.set(
+            outCard.right - HEADER_CLOSE_INSET - HEADER_CLOSE_SIZE,
+            outCard.top - HEADER_CLOSE_INSET - HEADER_CLOSE_SIZE,
+            HEADER_CLOSE_SIZE,
+            HEADER_CLOSE_SIZE,
+        )
     }
 }

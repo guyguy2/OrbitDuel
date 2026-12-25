@@ -221,9 +221,9 @@ class OrbitUiTypographyAndLayoutTest {
                 )
             }
 
-            // RANDOM 3V3 button
+            // RANDOM 3V3 button (dice icon 18u + 6u gap + label)
             val rndInk = inkBoxCentered("RANDOM 3V3", presets[4].centerX, presets[4].centerY, OrbitTypography.DRAFT_RANDOM_LABEL)
-            assertTrue("$tag RANDOM 3V3 $rndInk fits button ${presets[4]}", inside(rndInk, presets[4], 5f, 6f))
+            assertTrue("$tag RANDOM 3V3 $rndInk + icon fits button ${presets[4]}", rndInk.w + 24f <= presets[4].w - 8f)
 
             // Worst-case over-budget label clears budget bar and stays inside card
             val budgetInk = inkBoxRight(
@@ -450,9 +450,13 @@ class OrbitUiTypographyAndLayoutTest {
             }
 
             // 6. How-To-Play Modal
-            OrbitUiLayout.layoutHowToPlayModal(lx, by, ww, wh, card, back)
+            val htpClose = HitRect()
+            OrbitUiLayout.layoutHowToPlayModal(lx, by, ww, wh, card, back, htpClose)
             assertTrue("HowToPlay($vpTag) card inside screen", inside(card, screen, 12f, 12f))
             assertTouchTarget("HowToPlay($vpTag) back", back)
+            assertTouchTarget("HowToPlay($vpTag) headerClose", htpClose)
+            val htpTitleInk = inkBoxCentered("HOW TO PLAY ORBIT DUEL", cx, card.y + 394f, OrbitTypography.MODAL_TITLE)
+            assertTrue("HowToPlay($vpTag) title clears headerClose", htpTitleInk.right <= htpClose.x - 12f)
             val htpLines = listOf(
                 "1. CONTROLS: Tilt left stick to steer & thrust. Release to drift.",
                 "   Tap Crosshair (Cyan) for Primary, Starburst (Amber) for Special.",
@@ -466,7 +470,8 @@ class OrbitUiTypographyAndLayoutTest {
                 "   boosts regen (+35%). At 135s Overload adds +50% weapon damage.",
             )
             val htpBoxes = mutableListOf<Pair<String, HitRect>>(
-                "title" to inkBoxCentered("HOW TO PLAY ORBIT DUEL", cx, card.y + 394f, OrbitTypography.MODAL_TITLE),
+                "title" to htpTitleInk,
+                "headerClose" to htpClose,
                 "back" to back,
             )
             var ly = card.y + 344f
@@ -508,8 +513,10 @@ class OrbitUiTypographyAndLayoutTest {
                 Triple(settingBtns[5], "Reduced Motion", "OFF"),
                 Triple(settingBtns[6], "Faction Rings", "OFF"),
             )
-            for ((rect, lbl, value) in rowPairs) {
-                val lInk = inkBoxLeft(lbl, rect.x + 14f, rect.centerY, OrbitTypography.BODY_PRIMARY)
+            for ((idx, triple) in rowPairs.withIndex()) {
+                val (rect, lbl, value) = triple
+                val leftInset = if (idx in 0..2) OrbitUiLayout.SETTINGS_ICON_TEXT_LEFT else 14f
+                val lInk = inkBoxLeft(lbl, rect.x + leftInset, rect.centerY, OrbitTypography.BODY_PRIMARY)
                 val vInk = inkBoxRight(value, rect.right - 14f, rect.centerY, OrbitTypography.BODY_SECONDARY)
                 assertTrue("Settings($vpTag) '$lbl' fits row", inside(lInk, rect, 10f, 6f))
                 assertTrue("Settings($vpTag) '$value' fits row", inside(vInk, rect, 10f, 6f))
@@ -532,8 +539,10 @@ class OrbitUiTypographyAndLayoutTest {
             )
 
             // 9. About Modal
-            OrbitUiLayout.layoutAboutModal(lx, by, ww, wh, card, trustPill, btn1, btn2, btn3)
+            val aboutCloseX = HitRect()
+            OrbitUiLayout.layoutAboutModal(lx, by, ww, wh, card, trustPill, btn1, btn2, btn3, aboutCloseX)
             assertTrue("About($vpTag) card inside screen", inside(card, screen, 12f, 12f))
+            assertTouchTarget("About($vpTag) headerClose", aboutCloseX)
             listOf(btn1, btn2, btn3).forEachIndexed { i, b -> assertTouchTarget("About($vpTag) btn${i + 1}", b) }
             val trustInk = inkBoxCentered("Offline - Ad-free - No data collected", trustPill.centerX, trustPill.centerY, OrbitTypography.CAPTION)
             assertTrue("About($vpTag) trust text fits pill without shrinking", inside(trustInk, trustPill, 12f, 4f))
@@ -542,6 +551,7 @@ class OrbitUiTypographyAndLayoutTest {
             assertTrue(inside(inkBoxCentered("CLOSE", btn3.centerX, btn3.centerY, OrbitTypography.ABOUT_CLOSE_CTA), btn3, 8f, 6f))
             val aboutBoxes = listOf(
                 "logo" to HitRect(cx - 34f, card.y + 362f, 68f, 68f),
+                "headerClose" to aboutCloseX,
                 "title" to inkBoxCentered("ORBIT DUEL", cx, card.y + 330f, OrbitTypography.ABOUT_TITLE),
                 "version" to inkBoxCentered("VERSION 10.10.10 (1000)", cx, card.y + 296f, OrbitTypography.BODY_PRIMARY),
                 "tagline" to inkBoxCentered("16-Bit Asymmetric Gravity-Well Arena Combat", cx, card.y + 264f, OrbitTypography.BODY_COMPACT),
