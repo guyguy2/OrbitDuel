@@ -5,6 +5,7 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputAdapter
 import com.badlogic.gdx.graphics.GL20
+import com.badlogic.gdx.graphics.Texture.TextureFilter
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
@@ -64,6 +65,7 @@ class OrbitDuelGdxGame(
         batch = SpriteBatch()
         shapes = ShapeRenderer()
         font = BitmapFont(Gdx.files.internal("fonts/arcade_ui.fnt"))
+        font.region.texture.setFilter(TextureFilter.Linear, TextureFilter.Linear)
         font.setUseIntegerPositions(false)
         uiViewport = ExtendViewport(UI_BASE_W, UI_BASE_H)
 

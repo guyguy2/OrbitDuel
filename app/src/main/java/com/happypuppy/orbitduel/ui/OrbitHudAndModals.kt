@@ -45,6 +45,12 @@ class OrbitHudAndModals(
 
     // Reusable hit rects (zero per-frame allocations)
     private val pauseBtn = HitRect()
+    private val clockPillRect = HitRect()
+    private val p1BarRect = HitRect()
+    private val p2BarRect = HitRect()
+    private val bannerRect = HitRect()
+    private val budgetBarRect = HitRect()
+    private val trustPillRect = HitRect()
     private val cardRect = HitRect()
     private val btn1 = HitRect()
     private val btn2 = HitRect()
@@ -150,11 +156,11 @@ class OrbitHudAndModals(
             batch.setColor(1f, 1f, 1f, 1f)
 
             scratchColor.set(GameUiPalette.TEXT_SECONDARY.r, GameUiPalette.TEXT_SECONDARY.g, GameUiPalette.TEXT_SECONDARY.b, fgAlpha)
-            GameUiPrimitives.drawCenteredText(batch, font, layout, "HAPPY PUPPY APPS PRESENTS", cx, cy - 10f, 0.58f, scratchColor)
+            GameUiPrimitives.drawCenteredText(batch, font, layout, "HAPPY PUPPY APPS PRESENTS", cx, cy - 10f, OrbitTypography.SPLASH_PRESENTS, scratchColor)
             scratchColor.set(GameUiPalette.ACCENT_P1.r, GameUiPalette.ACCENT_P1.g, GameUiPalette.ACCENT_P1.b, fgAlpha)
-            GameUiPrimitives.drawCenteredText(batch, font, layout, "ORBIT DUEL", cx, cy - 52f, 1.35f * scale, scratchColor)
+            GameUiPrimitives.drawCenteredText(batch, font, layout, "ORBIT DUEL", cx, cy - 52f, OrbitTypography.SPLASH_TITLE * scale, scratchColor)
             scratchColor.set(GameUiPalette.TEXT_SECONDARY.r, GameUiPalette.TEXT_SECONDARY.g, GameUiPalette.TEXT_SECONDARY.b, fgAlpha * 0.85f)
-            GameUiPrimitives.drawCenteredText(batch, font, layout, "TAP TO SKIP", cx, cy - 144f, 0.52f, scratchColor)
+            GameUiPrimitives.drawCenteredText(batch, font, layout, "TAP TO SKIP", cx, cy - 144f, OrbitTypography.SPLASH_SKIP, scratchColor)
             batch.end()
         }
     }
@@ -227,17 +233,19 @@ class OrbitHudAndModals(
         worldW: Float,
         worldH: Float,
     ) {
-        val barH = 52f
+        val barH = OrbitUiLayout.HUD_BAR_HEIGHT
         val barY = bottomY + worldH - barH
         val cx = leftX + worldW * 0.5f
 
-        // Accessible >= 48 u PAUSE button pinned top-right
-        pauseBtn.set(leftX + worldW - 58f, barY + 2f, 50f, 48f)
+        OrbitUiLayout.layoutTopHudBar(
+            leftX, bottomY, worldW, worldH,
+            pauseBtn, clockPillRect, p1BarRect, p2BarRect,
+        )
 
-        val p1BarW = min(220f, worldW * 0.23f)
-        val p1BarX = leftX + 16f
-        val p2BarW = p1BarW
-        val p2BarX = pauseBtn.x - 14f - p2BarW
+        val p1BarW = p1BarRect.w
+        val p1BarX = p1BarRect.x
+        val p2BarW = p2BarRect.w
+        val p2BarX = p2BarRect.x
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
@@ -291,7 +299,7 @@ class OrbitHudAndModals(
             hud.surgeActive || hud.surgeWarningActive -> GameUiPalette.ACCENT_P2
             else -> GameUiPalette.SURFACE_ELEVATED
         }
-        GameUiPrimitives.drawRoundedRectFilled(shapes, cx - 72f, barY + 7f, 144f, 38f, 10f, pillColor)
+        GameUiPrimitives.drawRoundedRectFilled(shapes, clockPillRect.x, clockPillRect.y, clockPillRect.w, clockPillRect.h, 10f, pillColor)
 
         // Pause button with crisp two-bar icon
         GameUiPrimitives.drawButtonFilled(shapes, pauseBtn, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
@@ -310,14 +318,14 @@ class OrbitHudAndModals(
         val p1Label = if (hud.p1Snares > 0) "${p1Spec.shortName} [S${hud.p1Snares}]" else p1Spec.shortName
         val p2Label = if (hud.p2Snares > 0) "[S${hud.p2Snares}] ${p2Spec.shortName}" else p2Spec.shortName
 
-        GameUiPrimitives.drawLeftText(batch, font, layout, p1Label, p1BarX, barY + 40f, 0.52f, GameUiPalette.ACCENT_P1)
-        GameUiPrimitives.drawRightText(batch, font, layout, "${hud.p1Crew}/${hud.p1MaxCrew}", p1BarX + p1BarW, barY + 40f, 0.50f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, p1Label, p1BarX, barY + 40f, OrbitTypography.HUD_SHIP_NAME, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawRightText(batch, font, layout, "${hud.p1Crew}/${hud.p1MaxCrew}", p1BarX + p1BarW, barY + 40f, OrbitTypography.HUD_CREW_AND_BOUT, GameUiPalette.TEXT_PRIMARY)
 
-        GameUiPrimitives.drawRightText(batch, font, layout, p2Label, p2BarX + p2BarW, barY + 40f, 0.52f, GameUiPalette.ACCENT_P2)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "${hud.p2Crew}/${hud.p2MaxCrew}", p2BarX, barY + 40f, 0.50f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawRightText(batch, font, layout, p2Label, p2BarX + p2BarW, barY + 40f, OrbitTypography.HUD_SHIP_NAME, GameUiPalette.ACCENT_P2)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "${hud.p2Crew}/${hud.p2MaxCrew}", p2BarX, barY + 40f, OrbitTypography.HUD_CREW_AND_BOUT, GameUiPalette.TEXT_PRIMARY)
 
         if (hud.mode == GameMode.ARCADE_GAUNTLET) {
-            GameUiPrimitives.drawLeftText(batch, font, layout, "BOUT ${hud.gauntletBout}/${hud.gauntletTotalBouts}", p1BarX + p1BarW + 10f, barY + 26f, 0.50f, GameUiPalette.ACCENT_P2)
+            GameUiPrimitives.drawLeftText(batch, font, layout, "BOUT ${hud.gauntletBout}/${hud.gauntletTotalBouts}", p1BarX + p1BarW + 10f, barY + 26f, OrbitTypography.HUD_CREW_AND_BOUT, GameUiPalette.ACCENT_P2)
         }
 
         val clockStr = formatClock(hud.roundClockSec)
@@ -328,8 +336,8 @@ class OrbitHudAndModals(
             hud.surgeWarningActive -> "SURGE 15S"
             else -> hud.difficulty.name
         }
-        GameUiPrimitives.drawCenteredText(batch, font, layout, clockStr, cx, barY + 33f, 0.66f, centerTextColor)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, statusStr, cx, barY + 15f, 0.44f, centerTextColor)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, clockStr, cx, barY + 33f, OrbitTypography.HUD_CLOCK, centerTextColor)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, statusStr, cx, barY + 15f, OrbitTypography.HUD_STATUS, centerTextColor)
         batch.end()
     }
 
@@ -344,16 +352,15 @@ class OrbitHudAndModals(
         worldW: Float,
         worldH: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f + 20f
+        OrbitUiLayout.layoutWarpBanner(leftX, bottomY, worldW, worldH, bannerRect)
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        GameUiPrimitives.drawRoundedRectFilled(shapes, cx - 190f, cy - 30f, 380f, 60f, 14f, GameUiPalette.SURFACE_HUD)
+        GameUiPrimitives.drawRoundedRectFilled(shapes, bannerRect.x, bannerRect.y, bannerRect.w, bannerRect.h, 14f, GameUiPalette.SURFACE_HUD)
         shapes.end()
         batch.begin()
         val vs = "${ShipCatalog.specOf(hud.p1Ship).shortName}  VS  ${ShipCatalog.specOf(hud.p2Ship).shortName}"
-        GameUiPrimitives.drawCenteredText(batch, font, layout, vs, cx, cy + 8f, 0.76f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "WARP-IN ENGAGED", cx, cy - 14f, 0.50f, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, vs, bannerRect.centerX, bannerRect.centerY + 10f, OrbitTypography.WARP_VS, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "WARP-IN ENGAGED", bannerRect.centerX, bannerRect.centerY - 14f, OrbitTypography.WARP_SUBTITLE, GameUiPalette.ACCENT_P1)
         batch.end()
     }
 
@@ -369,19 +376,9 @@ class OrbitHudAndModals(
         worldH: Float,
     ) {
         val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 220f, cy - 228f, 440f, 456f)
+        OrbitUiLayout.layoutTitleScreen(leftX, bottomY, worldW, worldH, cardRect, btn1, btn2, btn3, btn4, btn5)
 
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
-
-        val bx = cardRect.x + 28f
-        val bw = cardRect.w - 56f
-        btn1.set(bx, cardRect.y + 266f, bw, 52f)
-        btn2.set(bx, cardRect.y + 204f, bw, 52f)
-        btn3.set(bx, cardRect.y + 142f, bw, 52f)
-        val halfW = (bw - 12f) * 0.5f
-        btn4.set(bx, cardRect.y + 78f, halfW, 50f)
-        btn5.set(bx + halfW + 12f, cardRect.y + 78f, halfW, 50f)
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
@@ -393,19 +390,19 @@ class OrbitHudAndModals(
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "ORBIT DUEL", cx, cardRect.y + 408f, 1.32f, GameUiPalette.ACCENT_P1)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "16-BIT GRAVITY-WELL ARENA COMBAT", cx, cardRect.y + 362f, 0.52f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "ORBIT DUEL", cx, cardRect.y + 408f, OrbitTypography.TITLE_HEADLINE, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "16-BIT GRAVITY-WELL ARENA COMBAT", cx, cardRect.y + 362f, OrbitTypography.BODY_PRIMARY, GameUiPalette.TEXT_SECONDARY)
 
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "QUICK DUEL (1V1)", cx, btn1.y + btn1.h * 0.5f, 0.74f, GameUiPalette.DARK_ON_ACCENT)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "SQUAD CLASH (3V3)", cx, btn2.y + btn2.h * 0.5f, 0.70f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "ARCADE GAUNTLET", cx, btn3.y + btn3.h * 0.5f, 0.70f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "HOW TO PLAY", btn4.x + btn4.w * 0.5f, btn4.y + btn4.h * 0.5f, 0.58f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "SETTINGS", btn5.x + btn5.w * 0.5f, btn5.y + btn5.h * 0.5f, 0.58f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "QUICK DUEL (1V1)", cx, btn1.centerY, OrbitTypography.TITLE_PRIMARY_CTA, GameUiPalette.DARK_ON_ACCENT)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "SQUAD CLASH (3V3)", cx, btn2.centerY, OrbitTypography.TITLE_SECONDARY_CTA, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "ARCADE GAUNTLET", cx, btn3.centerY, OrbitTypography.TITLE_SECONDARY_CTA, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "HOW TO PLAY", btn4.centerX, btn4.centerY, OrbitTypography.COMPACT_CTA, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "SETTINGS", btn5.centerX, btn5.centerY, OrbitTypography.COMPACT_CTA, GameUiPalette.TEXT_PRIMARY)
 
         val rec = engine.records
         val stars = ShipId.entries.count { rec.hasGauntletStar(it) }
         val statsLine = "DUELS ${rec.duelWins}W-${rec.duelLosses}L  |  SQUADS ${rec.squadWins}W  |  STARS $stars/6"
-        GameUiPrimitives.drawCenteredText(batch, font, layout, statsLine, cx, cardRect.y + 38f, 0.48f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, statsLine, cx, cardRect.y + 38f, OrbitTypography.BODY_COMPACT, GameUiPalette.TEXT_SECONDARY)
         batch.end()
     }
 
@@ -422,30 +419,23 @@ class OrbitHudAndModals(
         worldH: Float,
     ) {
         val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 350f, cy - 246f, 700f, 492f)
+        OrbitUiLayout.layoutQuickSelect(
+            leftX, bottomY, worldW, worldH,
+            cardRect, btnBack, btnExtra1, btnExtra2, btnSecondary, btnPrimary, shipCells,
+        )
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
-
-        // Header controls: Back icon, P1/CPU tab toggle, Random dice icon, AI Difficulty, Fight
-        btnBack.set(cardRect.x + 16f, cardRect.y + cardRect.h - 60f, 56f, 48f)
-        btnExtra1.set(cardRect.x + 84f, cardRect.y + cardRect.h - 60f, 212f, 48f) // P1 / CPU target
-        btnExtra2.set(cardRect.x + 308f, cardRect.y + cardRect.h - 60f, 60f, 48f) // RANDOM dice toggle
-        btnSecondary.set(cardRect.x + 380f, cardRect.y + cardRect.h - 60f, 168f, 48f) // AI Tier
-        btnPrimary.set(cardRect.x + 560f, cardRect.y + cardRect.h - 60f, 124f, 48f) // LAUNCH
-
-        layoutShipGrid(cardRect.x + 18f, cardRect.y + 18f, cardRect.w - 36f, cardRect.h - 134f)
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, btnBack, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
-        OrbitControlIcons.drawBackArrowIcon(shapes, btnBack.x + btnBack.w * 0.5f, btnBack.y + btnBack.h * 0.5f, GameUiPalette.TEXT_PRIMARY, scale = 1.05f)
+        OrbitControlIcons.drawBackArrowIcon(shapes, btnBack.centerX, btnBack.centerY, GameUiPalette.TEXT_PRIMARY, scale = 1.05f)
         GameUiPrimitives.drawButtonFilled(shapes, btnExtra1, GameUiPalette.SURFACE_ELEVATED, if (quickEditingCpu) GameUiPalette.ACCENT_P2 else GameUiPalette.ACCENT_P1, 10f)
         val isRnd = if (quickEditingCpu) engine.quickP2Random else engine.quickP1Random
         GameUiPrimitives.drawButtonFilled(shapes, btnExtra2, if (isRnd) GameUiPalette.ACCENT_P2 else GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
         OrbitControlIcons.drawDiceIcon(
             shapes,
-            btnExtra2.x + btnExtra2.w * 0.5f,
-            btnExtra2.y + btnExtra2.h * 0.5f,
+            btnExtra2.centerX,
+            btnExtra2.centerY,
             bodyColor = if (isRnd) GameUiPalette.DARK_ON_ACCENT else GameUiPalette.TEXT_PRIMARY,
             pipColor = if (isRnd) GameUiPalette.ACCENT_P2 else GameUiPalette.BG_CANVAS,
             scale = 1.05f,
@@ -459,13 +449,13 @@ class OrbitHudAndModals(
 
         batch.begin()
         val editLabel = if (quickEditingCpu) "PICK: CPU (P2)" else "PICK: YOU (P1)"
-        GameUiPrimitives.drawCenteredText(batch, font, layout, editLabel, btnExtra1.x + btnExtra1.w * 0.5f, btnExtra1.y + btnExtra1.h * 0.5f, 0.52f, if (quickEditingCpu) GameUiPalette.ACCENT_P2 else GameUiPalette.ACCENT_P1)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "AI: ${engine.settings.selectedDifficulty.name}", btnSecondary.x + btnSecondary.w * 0.5f, btnSecondary.y + btnSecondary.h * 0.5f, 0.50f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "FIGHT!", btnPrimary.x + btnPrimary.w * 0.5f, btnPrimary.y + btnPrimary.h * 0.5f, 0.62f, GameUiPalette.DARK_ON_ACCENT)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, editLabel, btnExtra1.centerX, btnExtra1.centerY, OrbitTypography.QUICK_PICK_BTN, if (quickEditingCpu) GameUiPalette.ACCENT_P2 else GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "AI: ${engine.settings.selectedDifficulty.name}", btnSecondary.centerX, btnSecondary.centerY, OrbitTypography.SECONDARY_BTN, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "FIGHT!", btnPrimary.centerX, btnPrimary.centerY, OrbitTypography.ACTION_CTA, GameUiPalette.DARK_ON_ACCENT)
 
         val p1Str = if (engine.quickP1Random) "RANDOM" else ShipCatalog.specOf(engine.quickP1Ship).shortName
         val p2Str = if (engine.quickP2Random) "RANDOM" else ShipCatalog.specOf(engine.quickP2Ship).shortName
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "QUICK DUEL:  P1 $p1Str   VS   CPU $p2Str", cx, cardRect.y + cardRect.h - 86f, 0.58f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "QUICK DUEL:  P1 $p1Str   VS   CPU $p2Str", cx, cardRect.y + cardRect.h - 86f, OrbitTypography.COMPACT_CTA, GameUiPalette.TEXT_PRIMARY)
 
         renderShipGridCardsContent(batch, font, layout, sprites, engine)
         batch.end()
@@ -483,36 +473,19 @@ class OrbitHudAndModals(
         worldW: Float,
         worldH: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 360f, cy - 248f, 720f, 496f)
+        OrbitUiLayout.layoutSquadDraft(
+            leftX, bottomY, worldW, worldH,
+            cardRect, btnBack, btnPrimary, draftSlotBtns, presetBtns, budgetBarRect, shipCells,
+        )
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P2)
 
-        btnBack.set(cardRect.x + 14f, cardRect.y + cardRect.h - 58f, 56f, 48f)
         val totalPts = ShipCatalog.squadPoints(engine.draftSquad)
         val valid = ShipCatalog.isValidSquad(engine.draftSquad)
-        btnPrimary.set(cardRect.x + cardRect.w - 120f, cardRect.y + cardRect.h - 58f, 106f, 48f)
-
-        // 3 Squad Slots centered in top strip
-        val slotW = 162f
-        val slotStartX = cardRect.x + 82f
-        for (i in 0 until 3) {
-            draftSlotBtns[i].set(slotStartX + i * (slotW + 10f), cardRect.y + cardRect.h - 58f, slotW, 48f)
-        }
-
-        // 4 Presets + Random row
-        val presetY = cardRect.y + cardRect.h - 114f
-        val pw = (cardRect.w - 28f - 4 * 6f) / 5f
-        for (i in 0 until 5) {
-            presetBtns[i].set(cardRect.x + 14f + i * (pw + 6f), presetY, pw, 48f)
-        }
-
-        layoutShipGrid(cardRect.x + 14f, cardRect.y + 14f, cardRect.w - 28f, cardRect.h - 156f)
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, btnBack, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
-        OrbitControlIcons.drawBackArrowIcon(shapes, btnBack.x + btnBack.w * 0.5f, btnBack.y + btnBack.h * 0.5f, GameUiPalette.TEXT_PRIMARY, scale = 1.05f)
+        OrbitControlIcons.drawBackArrowIcon(shapes, btnBack.centerX, btnBack.centerY, GameUiPalette.TEXT_PRIMARY, scale = 1.05f)
         GameUiPrimitives.drawButtonFilled(shapes, btnPrimary, if (valid) GameUiPalette.ACCENT_P2 else GameUiPalette.BORDER_SUBTLE, null, 10f)
 
         for (i in 0 until 3) {
@@ -524,13 +497,12 @@ class OrbitHudAndModals(
         }
 
         // Budget progress bar (left) clear of right-aligned budget label
-        val barX = cardRect.x + 14f
-        val barW = cardRect.w - 220f
-        val barY = presetY - 19f
-        GameUiPrimitives.drawRoundedRectFilled(shapes, barX, barY, barW, 10f, 4f, GameUiPalette.SURFACE_ELEVATED)
+        GameUiPrimitives.drawRoundedRectFilled(
+            shapes, budgetBarRect.x, budgetBarRect.y, budgetBarRect.w, budgetBarRect.h, 4f, GameUiPalette.SURFACE_ELEVATED,
+        )
         val fill = (totalPts.toFloat() / ShipCatalog.SQUAD_BUDGET).coerceIn(0f, 1f)
         GameUiPrimitives.drawRoundedRectFilled(
-            shapes, barX, barY, barW * fill, 10f, 4f,
+            shapes, budgetBarRect.x, budgetBarRect.y, budgetBarRect.w * fill, budgetBarRect.h, 4f,
             if (valid) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.ACCENT_DANGER,
         )
 
@@ -538,26 +510,45 @@ class OrbitHudAndModals(
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "LAUNCH", btnPrimary.x + btnPrimary.w * 0.5f, btnPrimary.y + btnPrimary.h * 0.5f, 0.58f, if (valid) GameUiPalette.DARK_ON_ACCENT else GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "LAUNCH",
+            btnPrimary.centerX, btnPrimary.centerY, OrbitTypography.COMPACT_CTA,
+            if (valid) GameUiPalette.DARK_ON_ACCENT else GameUiPalette.TEXT_SECONDARY,
+        )
 
         for (i in 0 until 3) {
             val sp = ShipCatalog.specOf(engine.draftSquad[i])
             val r = draftSlotBtns[i]
-            GameUiPrimitives.drawCenteredText(batch, font, layout, "${i + 1}: ${sp.shortName} (${sp.pointCost})", r.x + r.w * 0.5f, r.y + r.h * 0.5f, 0.46f, if (i == draftEditingSlot) GameUiPalette.ACCENT_P1 else GameUiPalette.TEXT_PRIMARY)
+            GameUiPrimitives.drawCenteredText(
+                batch, font, layout, "${i + 1}: ${sp.shortName} (${sp.pointCost})",
+                r.centerX, r.centerY, OrbitTypography.DRAFT_SLOT_LABEL,
+                if (i == draftEditingSlot) GameUiPalette.ACCENT_P1 else GameUiPalette.TEXT_PRIMARY,
+            )
         }
 
         for (i in 0 until 4) {
             val pr = ShipCatalog.SQUAD_PRESETS[i]
             val r = presetBtns[i]
-            GameUiPrimitives.drawCenteredText(batch, font, layout, pr.name.uppercase(), r.x + r.w * 0.5f, r.y + r.h * 0.5f + 7f, 0.40f, GameUiPalette.TEXT_PRIMARY)
-            GameUiPrimitives.drawCenteredText(batch, font, layout, "${pr.totalPoints} PTS", r.x + r.w * 0.5f, r.y + r.h * 0.5f - 9f, 0.38f, GameUiPalette.TEXT_SECONDARY)
+            GameUiPrimitives.drawCenteredText(
+                batch, font, layout, pr.name.uppercase(),
+                r.centerX, r.centerY + OrbitUiLayout.DRAFT_PRESET_LINE_OFFSET,
+                OrbitTypography.DRAFT_PRESET_NAME, GameUiPalette.TEXT_PRIMARY,
+            )
+            GameUiPrimitives.drawCenteredText(
+                batch, font, layout, "${pr.totalPoints} PTS",
+                r.centerX, r.centerY - OrbitUiLayout.DRAFT_PRESET_LINE_OFFSET,
+                OrbitTypography.DRAFT_PRESET_POINTS, GameUiPalette.TEXT_SECONDARY,
+            )
         }
         val rndR = presetBtns[4]
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "RANDOM 3V3", rndR.x + rndR.w * 0.5f, rndR.y + rndR.h * 0.5f, 0.42f, GameUiPalette.ACCENT_P2)
+        GameUiPrimitives.drawCenteredText(
+            batch, font, layout, "RANDOM 3V3",
+            rndR.centerX, rndR.centerY, OrbitTypography.DRAFT_RANDOM_LABEL, GameUiPalette.ACCENT_P2,
+        )
 
         GameUiPrimitives.drawRightText(
             batch, font, layout, "BUDGET: $totalPts / ${ShipCatalog.SQUAD_BUDGET} PTS",
-            cardRect.x + cardRect.w - 16f, presetY - 14f, 0.44f,
+            cardRect.right - OrbitUiLayout.DRAFT_CARD_PAD, budgetBarRect.centerY, OrbitTypography.DRAFT_BUDGET_LABEL,
             if (valid) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.ACCENT_DANGER,
         )
 
@@ -578,47 +569,27 @@ class OrbitHudAndModals(
         worldH: Float,
     ) {
         val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 350f, cy - 246f, 700f, 492f)
+        OrbitUiLayout.layoutGauntletSelect(leftX, bottomY, worldW, worldH, cardRect, btnBack, btnPrimary, shipCells)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_SUCCESS)
-
-        btnBack.set(cardRect.x + 16f, cardRect.y + cardRect.h - 60f, 56f, 48f)
-        btnPrimary.set(cardRect.x + cardRect.w - 166f, cardRect.y + cardRect.h - 60f, 150f, 48f)
-        layoutShipGrid(cardRect.x + 18f, cardRect.y + 18f, cardRect.w - 36f, cardRect.h - 134f)
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, btnBack, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
-        OrbitControlIcons.drawBackArrowIcon(shapes, btnBack.x + btnBack.w * 0.5f, btnBack.y + btnBack.h * 0.5f, GameUiPalette.TEXT_PRIMARY, scale = 1.05f)
+        OrbitControlIcons.drawBackArrowIcon(shapes, btnBack.centerX, btnBack.centerY, GameUiPalette.TEXT_PRIMARY, scale = 1.05f)
         GameUiPrimitives.drawButtonFilled(shapes, btnPrimary, GameUiPalette.ACCENT_SUCCESS, null, 10f)
         renderShipGridCardsShapes(shapes, engine.gauntletShip, engine)
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "START", btnPrimary.x + btnPrimary.w * 0.5f, btnPrimary.y + btnPrimary.h * 0.5f, 0.62f, GameUiPalette.DARK_ON_ACCENT)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "ARCADE GAUNTLET (6 BOUTS)", cardRect.x + 303f, cardRect.y + cardRect.h - 36f, 0.64f, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "START", btnPrimary.centerX, btnPrimary.centerY, OrbitTypography.ACTION_CTA, GameUiPalette.DARK_ON_ACCENT)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "ARCADE GAUNTLET (6 BOUTS)", cardRect.x + 303f, cardRect.y + cardRect.h - 36f, OrbitTypography.GAUNTLET_TITLE, GameUiPalette.ACCENT_SUCCESS)
 
         val bestMs = engine.records.bestGauntletTimeMs
         val bestStr = if (bestMs > 0L) formatClock(bestMs / 1000f) else "--:--"
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "CADET -> VETERAN -> ACE   |   BEST CLEAR: $bestStr   |   STREAK: ${engine.records.bestGauntletStreak}", cx, cardRect.y + cardRect.h - 86f, 0.48f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "CADET -> VETERAN -> ACE   |   BEST CLEAR: $bestStr   |   STREAK: ${engine.records.bestGauntletStreak}", cx, cardRect.y + cardRect.h - 86f, OrbitTypography.BODY_COMPACT, GameUiPalette.TEXT_SECONDARY)
 
         renderShipGridCardsContent(batch, font, layout, sprites, engine)
         batch.end()
-    }
-
-    private fun layoutShipGrid(x: Float, y: Float, w: Float, h: Float) {
-        val cols = 3
-        val rows = 2
-        val gap = 10f
-        val cw = (w - gap * (cols - 1)) / cols
-        val ch = (h - gap * (rows - 1)) / rows
-        for (i in 0 until 6) {
-            val col = i % cols
-            val row = i / cols
-            // Top row = 0, bottom row = 1
-            val ry = y + (rows - 1 - row) * (ch + gap)
-            shipCells[i].set(x + col * (cw + gap), ry, cw, ch)
-        }
     }
 
     private fun renderShipGridCardsShapes(shapes: ShapeRenderer, selectedId: ShipId, engine: OrbitEngine) {
@@ -673,11 +644,11 @@ class OrbitHudAndModals(
             batch.draw(tex, r.x + 10f, r.y + r.h - 84f, min(64f, sprW), sprH)
 
             val titleSuffix = if (engine.records.hasGauntletStar(spec.id)) " *" else ""
-            GameUiPrimitives.drawLeftText(batch, font, layout, "${spec.shortName}$titleSuffix", r.x + 10f, r.y + r.h - 18f, 0.56f, GameUiPalette.TEXT_PRIMARY)
-            GameUiPrimitives.drawRightText(batch, font, layout, "${spec.pointCost}P", r.x + r.w - 28f, r.y + r.h - 18f, 0.48f, GameUiPalette.ACCENT_P2)
+            GameUiPrimitives.drawLeftText(batch, font, layout, "${spec.shortName}$titleSuffix", r.x + 10f, r.y + r.h - 18f, OrbitTypography.SHIP_CARD_NAME, GameUiPalette.TEXT_PRIMARY)
+            GameUiPrimitives.drawRightText(batch, font, layout, "${spec.pointCost}P", r.x + r.w - 28f, r.y + r.h - 18f, OrbitTypography.SHIP_CARD_COST, GameUiPalette.ACCENT_P2)
 
-            GameUiPrimitives.drawLeftText(batch, font, layout, "P: ${spec.primaryName}", r.x + 10f, r.y + 42f, 0.42f, GameUiPalette.ACCENT_P1)
-            GameUiPrimitives.drawLeftText(batch, font, layout, "S: ${spec.specialName}", r.x + 10f, r.y + 20f, 0.42f, GameUiPalette.TEXT_SECONDARY)
+            GameUiPrimitives.drawLeftText(batch, font, layout, "P: ${spec.primaryName}", r.x + 10f, r.y + 42f, OrbitTypography.SHIP_CARD_WEAPON, GameUiPalette.ACCENT_P1)
+            GameUiPrimitives.drawLeftText(batch, font, layout, "S: ${spec.specialName}", r.x + 10f, r.y + 20f, OrbitTypography.SHIP_CARD_WEAPON, GameUiPalette.TEXT_SECONDARY)
         }
     }
 
@@ -694,15 +665,8 @@ class OrbitHudAndModals(
         worldH: Float,
     ) {
         val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 280f, cy - 150f, 560f, 300f)
+        OrbitUiLayout.layoutShipDeploy(leftX, bottomY, worldW, worldH, cardRect, draftSlotBtns)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
-
-        val slotW = 160f
-        val startX = cx - (slotW * 3 + 24f) * 0.5f
-        for (i in 0 until 3) {
-            draftSlotBtns[i].set(startX + i * (slotW + 12f), cardRect.y + 38f, slotW, 160f)
-        }
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
@@ -720,8 +684,8 @@ class OrbitHudAndModals(
 
         batch.begin()
         val enemySpec = ShipCatalog.specOf(engine.matchFlow.activeP2Slot().shipId)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "DEPLOY NEXT SHIP", cx, cardRect.y + cardRect.h - 32f, 0.86f, GameUiPalette.ACCENT_P1)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "CPU REMAINING: ${enemySpec.displayName.uppercase()} (${engine.matchFlow.activeP2Slot().crewRemaining} CREW)", cx, cardRect.y + cardRect.h - 62f, 0.50f, GameUiPalette.ACCENT_P2)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "DEPLOY NEXT SHIP", cx, cardRect.y + cardRect.h - 32f, OrbitTypography.MODAL_TITLE, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "CPU REMAINING: ${enemySpec.displayName.uppercase()} (${engine.matchFlow.activeP2Slot().crewRemaining} CREW)", cx, cardRect.y + cardRect.h - 62f, OrbitTypography.BODY_SECONDARY, GameUiPalette.ACCENT_P2)
 
         for (i in 0 until engine.matchFlow.p1Fleet.size) {
             val slot = engine.matchFlow.p1Fleet[i]
@@ -733,8 +697,8 @@ class OrbitHudAndModals(
             batch.setColor(1f, 1f, 1f, if (slot.destroyed) 0.28f else 1f)
             batch.draw(tex, r.x + (r.w - sw) * 0.5f, r.y + 72f, sw, sh)
             batch.setColor(1f, 1f, 1f, 1f)
-            GameUiPrimitives.drawCenteredText(batch, font, layout, spec.shortName, r.x + r.w * 0.5f, r.y + 46f, 0.54f, if (slot.destroyed) GameUiPalette.TEXT_SECONDARY else GameUiPalette.TEXT_PRIMARY)
-            GameUiPrimitives.drawCenteredText(batch, font, layout, if (slot.destroyed) "LOST" else "DEPLOY", r.x + r.w * 0.5f, r.y + 22f, 0.48f, if (slot.destroyed) GameUiPalette.ACCENT_DANGER else GameUiPalette.ACCENT_SUCCESS)
+            GameUiPrimitives.drawCenteredText(batch, font, layout, spec.shortName, r.centerX, r.y + 46f, OrbitTypography.SETTINGS_ACTION_CTA, if (slot.destroyed) GameUiPalette.TEXT_SECONDARY else GameUiPalette.TEXT_PRIMARY)
+            GameUiPrimitives.drawCenteredText(batch, font, layout, if (slot.destroyed) "LOST" else "DEPLOY", r.centerX, r.y + 22f, OrbitTypography.BODY_COMPACT, if (slot.destroyed) GameUiPalette.ACCENT_DANGER else GameUiPalette.ACCENT_SUCCESS)
         }
         batch.end()
     }
@@ -750,16 +714,8 @@ class OrbitHudAndModals(
         worldH: Float,
     ) {
         val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 200f, cy - 172f, 400f, 344f)
+        OrbitUiLayout.layoutPauseModal(leftX, bottomY, worldW, worldH, cardRect, btn1, btn2, btn3, btn4)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
-
-        val bx = cardRect.x + 28f
-        val bw = cardRect.w - 56f
-        btn1.set(bx, cardRect.y + 216f, bw, 50f)
-        btn2.set(bx, cardRect.y + 154f, bw, 50f)
-        btn3.set(bx, cardRect.y + 92f, bw, 50f)
-        btn4.set(bx, cardRect.y + 30f, bw, 50f)
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
@@ -770,11 +726,11 @@ class OrbitHudAndModals(
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "PAUSED", cx, cardRect.y + 306f, 0.96f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESUME", cx, btn1.y + btn1.h * 0.5f, 0.68f, GameUiPalette.DARK_ON_ACCENT)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESTART MATCH", cx, btn2.y + btn2.h * 0.5f, 0.62f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "SETTINGS", cx, btn3.y + btn3.h * 0.5f, 0.62f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "MAIN MENU", cx, btn4.y + btn4.h * 0.5f, 0.62f, GameUiPalette.ACCENT_DANGER)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "PAUSED", cx, cardRect.y + 306f, OrbitTypography.PAUSE_TITLE, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESUME", cx, btn1.centerY, OrbitTypography.MODAL_PRIMARY_CTA, GameUiPalette.DARK_ON_ACCENT)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESTART MATCH", cx, btn2.centerY, OrbitTypography.ACTION_CTA, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "SETTINGS", cx, btn3.centerY, OrbitTypography.ACTION_CTA, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "MAIN MENU", cx, btn4.centerY, OrbitTypography.ACTION_CTA, GameUiPalette.ACCENT_DANGER)
         batch.end()
     }
 
@@ -791,25 +747,13 @@ class OrbitHudAndModals(
         worldH: Float,
     ) {
         val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
         val p1Won = hud.winnerSlot == 0
-        cardRect.set(cx - 220f, cy - 176f, 440f, 352f)
+        val isQuick = hud.mode == GameMode.QUICK_DUEL
+        OrbitUiLayout.layoutMatchOverModal(leftX, bottomY, worldW, worldH, isQuick, cardRect, btn1, btn2, btn3)
         GameUiPrimitives.drawModalBackdropAndCard(
             shapes, leftX, bottomY, worldW, worldH, cardRect,
             if (p1Won) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.ACCENT_DANGER,
         )
-
-        val bx = cardRect.x + 28f
-        val bw = cardRect.w - 56f
-        val isQuick = hud.mode == GameMode.QUICK_DUEL
-        btn1.set(bx, cardRect.y + 156f, bw, 52f)
-        if (isQuick) {
-            btn2.set(bx, cardRect.y + 92f, bw, 50f)
-            btn3.set(bx, cardRect.y + 30f, bw, 50f)
-        } else {
-            btn2.set(0f, 0f, 0f, 0f)
-            btn3.set(bx, cardRect.y + 92f, bw, 50f)
-        }
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
@@ -820,21 +764,21 @@ class OrbitHudAndModals(
 
         batch.begin()
         val headline = if (p1Won) "VICTORY!" else "DEFEAT"
-        GameUiPrimitives.drawCenteredText(batch, font, layout, headline, cx, cardRect.y + 306f, 1.15f, if (p1Won) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.ACCENT_DANGER)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, headline, cx, cardRect.y + 306f, OrbitTypography.MATCH_OVER_HEADLINE, if (p1Won) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.ACCENT_DANGER)
 
         val summary = when (hud.mode) {
             GameMode.QUICK_DUEL -> "ROUND TIME ${formatClock(hud.roundClockSec)}  |  WINS: ${engine.records.duelWins}"
             GameMode.SQUAD_CLASH -> "3V3 SQUAD CLASH  |  SQUAD WINS: ${engine.records.squadWins}"
             GameMode.ARCADE_GAUNTLET -> if (p1Won) "GAUNTLET CLEARED! GOLD STAR UNLOCKED" else "REACHED BOUT ${hud.gauntletBout}/6"
         }
-        GameUiPrimitives.drawCenteredText(batch, font, layout, summary, cx, cardRect.y + 252f, 0.50f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "DIFFICULTY: ${hud.difficulty.name}", cx, cardRect.y + 226f, 0.46f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, summary, cx, cardRect.y + 252f, OrbitTypography.BODY_SECONDARY, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "DIFFICULTY: ${hud.difficulty.name}", cx, cardRect.y + 226f, OrbitTypography.CAPTION, GameUiPalette.TEXT_SECONDARY)
 
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "REMATCH", cx, btn1.y + btn1.h * 0.5f, 0.68f, GameUiPalette.DARK_ON_ACCENT)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "REMATCH", cx, btn1.centerY, OrbitTypography.MODAL_PRIMARY_CTA, GameUiPalette.DARK_ON_ACCENT)
         if (isQuick) {
-            GameUiPrimitives.drawCenteredText(batch, font, layout, "SWAP SHIPS & REMATCH", cx, btn2.y + btn2.h * 0.5f, 0.58f, GameUiPalette.ACCENT_P2)
+            GameUiPrimitives.drawCenteredText(batch, font, layout, "SWAP SHIPS & REMATCH", cx, btn2.centerY, OrbitTypography.COMPACT_CTA, GameUiPalette.ACCENT_P2)
         }
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "MAIN MENU", cx, btn3.y + btn3.h * 0.5f, 0.62f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "MAIN MENU", cx, btn3.centerY, OrbitTypography.ACTION_CTA, GameUiPalette.TEXT_PRIMARY)
         batch.end()
     }
 
@@ -849,18 +793,16 @@ class OrbitHudAndModals(
         worldH: Float,
     ) {
         val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 320f, cy - 216f, 640f, 432f)
+        OrbitUiLayout.layoutHowToPlayModal(leftX, bottomY, worldW, worldH, cardRect, btnBack)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
 
-        btnBack.set(cx - 100f, cardRect.y + 22f, 200f, 50f)
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, btnBack, GameUiPalette.ACCENT_P1, null, 12f)
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "HOW TO PLAY ORBIT DUEL", cx, cardRect.y + 394f, 0.86f, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "HOW TO PLAY ORBIT DUEL", cx, cardRect.y + 394f, OrbitTypography.MODAL_TITLE, GameUiPalette.ACCENT_P1)
         val lines = listOf(
             "1. CONTROLS: Tilt left stick to steer & thrust. Release to drift.",
             "   Tap Crosshair (Cyan) for Primary, Starburst (Amber) for Special.",
@@ -875,10 +817,10 @@ class OrbitHudAndModals(
         )
         var ly = cardRect.y + 344f
         for (line in lines) {
-            GameUiPrimitives.drawLeftText(batch, font, layout, line, cardRect.x + 26f, ly, 0.48f, GameUiPalette.TEXT_PRIMARY)
+            GameUiPrimitives.drawLeftText(batch, font, layout, line, cardRect.x + 26f, ly, OrbitTypography.BODY_COMPACT, GameUiPalette.TEXT_PRIMARY)
             ly -= 26f
         }
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "GOT IT", cx, btnBack.y + btnBack.h * 0.5f, 0.66f, GameUiPalette.DARK_ON_ACCENT)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "GOT IT", cx, btnBack.centerY, OrbitTypography.HOW_TO_PLAY_CTA, GameUiPalette.DARK_ON_ACCENT)
         batch.end()
     }
 
@@ -893,29 +835,11 @@ class OrbitHudAndModals(
         worldW: Float,
         worldH: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 330f, cy - 238f, 660f, 476f)
+        OrbitUiLayout.layoutSettingsModal(leftX, bottomY, worldW, worldH, cardRect, btnBack, settingBtns)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
 
-        btnBack.set(cardRect.x + cardRect.w - 114f, cardRect.y + cardRect.h - 58f, 98f, 48f)
-
-        val colW = 304f
-        val leftColX = cardRect.x + 18f
-        val rightColX = cardRect.x + 338f
-
-        // Left column: Audio & Feedback (3) + Data/About (2)
-        settingBtns[0].set(leftColX, cardRect.y + 320f, colW, 50f) // Sound
-        settingBtns[1].set(leftColX, cardRect.y + 260f, colW, 50f) // Music
-        settingBtns[2].set(leftColX, cardRect.y + 200f, colW, 50f) // Haptics
-        settingBtns[7].set(leftColX, cardRect.y + 92f, colW, 50f)  // Reset Records
-        settingBtns[8].set(leftColX, cardRect.y + 32f, colW, 50f)  // About
-
-        // Right column: Controls & Gameplay (2) + Accessibility (2)
-        settingBtns[3].set(rightColX, cardRect.y + 320f, colW, 50f) // Control Layout
-        settingBtns[4].set(rightColX, cardRect.y + 260f, colW, 50f) // Default AI Tier
-        settingBtns[5].set(rightColX, cardRect.y + 152f, colW, 50f) // Reduced Motion
-        settingBtns[6].set(rightColX, cardRect.y + 92f, colW, 50f)  // High-Contrast Rings
+        val leftColX = settingBtns[0].x
+        val rightColX = settingBtns[3].x
 
         val s = engine.settings
         GameUiPrimitives.enableAlphaBlend()
@@ -932,13 +856,13 @@ class OrbitHudAndModals(
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawLeftText(batch, font, layout, "SETTINGS", cardRect.x + 22f, cardRect.y + cardRect.h - 34f, 0.88f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "DONE", btnBack.x + btnBack.w * 0.5f, btnBack.y + btnBack.h * 0.5f, 0.58f, GameUiPalette.DARK_ON_ACCENT)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "SETTINGS", cardRect.x + 22f, cardRect.y + cardRect.h - 34f, OrbitTypography.SETTINGS_TITLE, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "DONE", btnBack.centerX, btnBack.centerY, OrbitTypography.COMPACT_CTA, GameUiPalette.DARK_ON_ACCENT)
 
-        GameUiPrimitives.drawLeftText(batch, font, layout, "AUDIO & FEEDBACK", leftColX, cardRect.y + 388f, 0.46f, GameUiPalette.ACCENT_P1)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "CONTROLS & GAMEPLAY", rightColX, cardRect.y + 388f, 0.46f, GameUiPalette.ACCENT_P1)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "ACCESSIBILITY", rightColX, cardRect.y + 220f, 0.46f, GameUiPalette.ACCENT_P1)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "DATA & ABOUT", leftColX, cardRect.y + 160f, 0.46f, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "AUDIO & FEEDBACK", leftColX, cardRect.y + 388f, OrbitTypography.CAPTION, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "CONTROLS & GAMEPLAY", rightColX, cardRect.y + 388f, OrbitTypography.CAPTION, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "ACCESSIBILITY", rightColX, cardRect.y + 220f, OrbitTypography.CAPTION, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "DATA & ABOUT", leftColX, cardRect.y + 160f, OrbitTypography.CAPTION, GameUiPalette.ACCENT_P1)
 
         drawSettingRowText(batch, font, layout, settingBtns[0], "Sound Effects", if (s.soundEnabled) "ON" else "OFF", s.soundEnabled)
         drawSettingRowText(batch, font, layout, settingBtns[1], "Music", if (s.musicEnabled) "ON" else "OFF", s.musicEnabled)
@@ -949,8 +873,8 @@ class OrbitHudAndModals(
         drawSettingRowText(batch, font, layout, settingBtns[5], "Reduced Motion", if (effReduced) "ON" else "OFF", effReduced)
         drawSettingRowText(batch, font, layout, settingBtns[6], "Faction Rings", if (s.highContrastRings) "ON" else "OFF", s.highContrastRings)
 
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESET RECORDS", settingBtns[7].x + colW * 0.5f, settingBtns[7].y + 25f, 0.54f, GameUiPalette.ACCENT_DANGER)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "ABOUT ORBIT DUEL", settingBtns[8].x + colW * 0.5f, settingBtns[8].y + 25f, 0.54f, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESET RECORDS", settingBtns[7].centerX, settingBtns[7].centerY, OrbitTypography.SETTINGS_ACTION_CTA, GameUiPalette.ACCENT_DANGER)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "ABOUT ORBIT DUEL", settingBtns[8].centerX, settingBtns[8].centerY, OrbitTypography.SETTINGS_ACTION_CTA, GameUiPalette.ACCENT_P1)
         batch.end()
     }
 
@@ -963,9 +887,9 @@ class OrbitHudAndModals(
         value: String,
         active: Boolean,
     ) {
-        GameUiPrimitives.drawLeftText(batch, font, layout, label, rect.x + 14f, rect.y + rect.h * 0.5f, 0.52f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, label, rect.x + 14f, rect.centerY, OrbitTypography.BODY_PRIMARY, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawRightText(
-            batch, font, layout, value, rect.x + rect.w - 14f, rect.y + rect.h * 0.5f, 0.50f,
+            batch, font, layout, value, rect.x + rect.w - 14f, rect.centerY, OrbitTypography.BODY_SECONDARY,
             if (active) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.TEXT_SECONDARY,
         )
     }
@@ -981,13 +905,8 @@ class OrbitHudAndModals(
         worldH: Float,
     ) {
         val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 210f, cy - 115f, 420f, 230f)
+        OrbitUiLayout.layoutResetConfirmModal(leftX, bottomY, worldW, worldH, cardRect, btn1, btn2)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_DANGER)
-
-        // Safe default CANCEL prominently styled first
-        btn1.set(cardRect.x + 24f, cardRect.y + 28f, 178f, 52f)
-        btn2.set(cardRect.x + cardRect.w - 202f, cardRect.y + 28f, 178f, 52f)
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
@@ -996,10 +915,10 @@ class OrbitHudAndModals(
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESET ALL RECORDS?", cx, cardRect.y + 184f, 0.78f, GameUiPalette.ACCENT_DANGER)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "Clears wins, Gauntlet times & Gold Stars.", cx, cardRect.y + 132f, 0.50f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "CANCEL", btn1.x + btn1.w * 0.5f, btn1.y + btn1.h * 0.5f, 0.62f, GameUiPalette.DARK_ON_ACCENT)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESET", btn2.x + btn2.w * 0.5f, btn2.y + btn2.h * 0.5f, 0.62f, GameUiPalette.ACCENT_DANGER)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESET ALL RECORDS?", cx, cardRect.y + 184f, OrbitTypography.RESET_TITLE, GameUiPalette.ACCENT_DANGER)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "Clears wins, Gauntlet times & Gold Stars.", cx, cardRect.y + 132f, OrbitTypography.BODY_SECONDARY, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "CANCEL", btn1.centerX, btn1.centerY, OrbitTypography.ACTION_CTA, GameUiPalette.DARK_ON_ACCENT)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESET", btn2.centerX, btn2.centerY, OrbitTypography.ACTION_CTA, GameUiPalette.ACCENT_DANGER)
         batch.end()
     }
 
@@ -1015,21 +934,12 @@ class OrbitHudAndModals(
         worldH: Float,
     ) {
         val cx = leftX + worldW * 0.5f
-        val cy = bottomY + worldH * 0.5f
-        cardRect.set(cx - 246f, cy - 224f, 492f, 448f)
+        OrbitUiLayout.layoutAboutModal(leftX, bottomY, worldW, worldH, cardRect, trustPillRect, btn1, btn2, btn3)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
 
-        val bx = cardRect.x + 28f
-        val bw = cardRect.w - 56f
-        val halfW = (bw - 12f) * 0.5f
-        btn1.set(bx, cardRect.y + 92f, halfW, 48f)
-        btn2.set(bx + halfW + 12f, cardRect.y + 92f, halfW, 48f)
-        btn3.set(bx, cardRect.y + 28f, bw, 50f)
-
-        val trustPillW = 404f
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        GameUiPrimitives.drawRoundedRectFilled(shapes, cx - trustPillW * 0.5f, cardRect.y + 206f, trustPillW, 34f, 17f, GameUiPalette.SURFACE_ELEVATED)
+        GameUiPrimitives.drawRoundedRectFilled(shapes, trustPillRect.x, trustPillRect.y, trustPillRect.w, trustPillRect.h, 17f, GameUiPalette.SURFACE_ELEVATED)
         GameUiPrimitives.drawButtonFilled(shapes, btn1, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_P1, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, btn2, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_P2, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, btn3, GameUiPalette.ACCENT_P1, null, 12f)
@@ -1041,20 +951,20 @@ class OrbitHudAndModals(
         val lw = lh * (logo.width.toFloat() / logo.height.toFloat().coerceAtLeast(1f))
         batch.draw(logo, cx - lw * 0.5f, cardRect.y + 362f, lw, lh)
 
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "ORBIT DUEL", cx, cardRect.y + 330f, 0.94f, GameUiPalette.ACCENT_P1)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "VERSION ${buildInfo.versionName} (${buildInfo.versionCode})", cx, cardRect.y + 296f, 0.52f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "16-Bit Asymmetric Gravity-Well Arena Combat", cx, cardRect.y + 264f, 0.48f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "ORBIT DUEL", cx, cardRect.y + 330f, OrbitTypography.ABOUT_TITLE, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "VERSION ${buildInfo.versionName} (${buildInfo.versionCode})", cx, cardRect.y + 296f, OrbitTypography.BODY_PRIMARY, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "16-Bit Asymmetric Gravity-Well Arena Combat", cx, cardRect.y + 264f, OrbitTypography.BODY_COMPACT, GameUiPalette.TEXT_SECONDARY)
         val trustText = "Offline - Ad-free - No data collected"
-        val trustMaxW = trustPillW - 24f
-        font.data.setScale(0.46f)
+        val trustMaxW = trustPillRect.w - 24f
+        font.data.setScale(OrbitTypography.CAPTION)
         layout.setText(font, trustText)
-        val trustScale = if (layout.width > trustMaxW && layout.width > 0f) 0.46f * (trustMaxW / layout.width) else 0.46f
-        GameUiPrimitives.drawCenteredText(batch, font, layout, trustText, cx, cardRect.y + 223f, trustScale, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "Happy Puppy Apps  |  MIT License", cx, cardRect.y + 172f, 0.46f, GameUiPalette.TEXT_SECONDARY)
+        val trustScale = if (layout.width > trustMaxW && layout.width > 0f) OrbitTypography.CAPTION * (trustMaxW / layout.width) else OrbitTypography.CAPTION
+        GameUiPrimitives.drawCenteredText(batch, font, layout, trustText, cx, trustPillRect.centerY, trustScale, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "Happy Puppy Apps  |  MIT License", cx, cardRect.y + 172f, OrbitTypography.CAPTION, GameUiPalette.TEXT_SECONDARY)
 
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "PRIVACY POLICY", btn1.x + btn1.w * 0.5f, btn1.y + btn1.h * 0.5f, 0.50f, GameUiPalette.ACCENT_P1)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "RATE ON PLAY", btn2.x + btn2.w * 0.5f, btn2.y + btn2.h * 0.5f, 0.50f, GameUiPalette.ACCENT_P2)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "CLOSE", btn3.x + btn3.w * 0.5f, btn3.y + btn3.h * 0.5f, 0.60f, GameUiPalette.DARK_ON_ACCENT)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "PRIVACY POLICY", btn1.centerX, btn1.centerY, OrbitTypography.SECONDARY_BTN, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "RATE ON PLAY", btn2.centerX, btn2.centerY, OrbitTypography.SECONDARY_BTN, GameUiPalette.ACCENT_P2)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "CLOSE", btn3.centerX, btn3.centerY, OrbitTypography.ABOUT_CLOSE_CTA, GameUiPalette.DARK_ON_ACCENT)
         batch.end()
     }
 

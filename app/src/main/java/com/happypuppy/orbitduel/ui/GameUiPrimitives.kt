@@ -30,24 +30,6 @@ object GameUiPalette {
     val DARK_ON_ACCENT: Color = Color.valueOf("07101F")
 }
 
-data class HitRect(
-    var x: Float = 0f,
-    var y: Float = 0f,
-    var w: Float = 0f,
-    var h: Float = 0f,
-) {
-    fun set(nx: Float, ny: Float, nw: Float, nh: Float): HitRect {
-        x = nx
-        y = ny
-        w = nw
-        h = nh
-        return this
-    }
-
-    fun contains(px: Float, py: Float): Boolean =
-        px >= x && px <= x + w && py >= y && py <= y + h
-}
-
 data class AppBuildInfo(
     val versionName: String = "1.0.0",
     val versionCode: Long = 1L,
@@ -186,7 +168,7 @@ object GameUiPrimitives {
         font.data.setScale(scale)
         font.color = color
         layout.setText(font, text)
-        font.draw(batch, layout, centerX - layout.width * 0.5f, centerY + layout.height * 0.60f)
+        font.draw(batch, layout, centerX - layout.width * 0.5f, centerY + layout.height * 0.5f)
     }
 
     fun drawLeftText(
@@ -202,7 +184,7 @@ object GameUiPrimitives {
         font.data.setScale(scale)
         font.color = color
         layout.setText(font, text)
-        font.draw(batch, layout, leftX, centerY + layout.height * 0.60f)
+        font.draw(batch, layout, leftX, centerY + layout.height * 0.5f)
     }
 
     fun drawRightText(
@@ -218,6 +200,6 @@ object GameUiPrimitives {
         font.data.setScale(scale)
         font.color = color
         layout.setText(font, text)
-        font.draw(batch, layout, rightX - layout.width, centerY + layout.height * 0.60f)
+        font.draw(batch, layout, rightX - layout.width, centerY + layout.height * 0.5f)
     }
 }
