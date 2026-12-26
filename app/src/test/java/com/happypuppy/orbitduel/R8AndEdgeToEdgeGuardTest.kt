@@ -68,4 +68,63 @@ class R8AndEdgeToEdgeGuardTest {
             !stylesV35Xml.contains("android:navigationBarColor"),
         )
     }
+
+    @Test
+    fun androidManifestDeclaresGameCategoryAndSmallestScreenSize() {
+        val manifestFile = File(resolveAppDir(), "src/main/AndroidManifest.xml")
+        assertTrue("AndroidManifest.xml must exist", manifestFile.exists())
+        val manifestXml = manifestFile.readText()
+
+        assertTrue(
+            "AndroidManifest.xml must declare android:appCategory=\"game\" for Android 16 large-screen orientation lock",
+            manifestXml.contains("android:appCategory=\"game\""),
+        )
+        assertTrue(
+            "AndroidManifest.xml configChanges must include smallestScreenSize",
+            manifestXml.contains("smallestScreenSize"),
+        )
+    }
+
+    @Test
+    fun androidLauncherCachesSystemReducedMotionAndReadsWindowInsets() {
+        val launcherSrc = File(
+            resolveAppDir(),
+            "src/main/java/com/happypuppy/orbitduel/AndroidLauncher.kt",
+        ).readText()
+
+        assertTrue(
+            "AndroidLauncher must cache systemReducedMotion instead of passing ::readSystemReducedMotion per frame",
+            launcherSrc.contains("cachedSystemReducedMotion") &&
+                !launcherSrc.contains("systemReducedMotionProvider = ::readSystemReducedMotion"),
+        )
+        assertTrue(
+            "AndroidLauncher must read displayCutout and systemGestures insets",
+            launcherSrc.contains("setOnApplyWindowInsetsListener") &&
+                launcherSrc.contains("displayCutout()") &&
+                launcherSrc.contains("systemGestures()"),
+        )
+    }
+
+    @Test
+    fun renderLoopAvoidsKnownPerFrameAllocations() {
+        val appDir = resolveAppDir()
+        val arenaSrc = File(appDir, "src/main/java/com/happypuppy/orbitduel/render/ArenaRenderer.kt").readText()
+        val modalsSrc = File(appDir, "src/main/java/com/happypuppy/orbitduel/ui/OrbitHudAndModals.kt").readText()
+
+        assertTrue(
+            "ArenaRenderer must use indexed loops over sim lists instead of allocating iterators",
+            !arenaSrc.contains("for (ast in sim.asteroids)") &&
+                !arenaSrc.contains("for (d in sim.drones)") &&
+                !arenaSrc.contains("for (p in sim.projectiles)") &&
+                !arenaSrc.contains("for (ex in sim.explosions)") &&
+                !arenaSrc.contains("for (beam in sim.beams)") &&
+                !arenaSrc.contains("for (bl in sim.blinkEffects)"),
+        )
+        assertTrue(
+            "OrbitHudAndModals must not allocate Color(...), listOf(...), or String.format(...) per frame",
+            !modalsSrc.contains("Color(0.11f") &&
+                !modalsSrc.contains("val lines = listOf(") &&
+                !modalsSrc.contains("String.format("),
+        )
+    }
 }

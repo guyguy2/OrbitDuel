@@ -1,5 +1,7 @@
 package com.happypuppy.orbitduel.ui
 
+import com.happypuppy.orbitduel.sim.ControlIconSpec
+import com.happypuppy.orbitduel.sim.GamePhase
 import kotlin.math.min
 
 /**
@@ -27,6 +29,89 @@ data class HitRect(
 
     fun contains(px: Float, py: Float): Boolean =
         px >= x && px <= x + w && py >= y && py <= y + h
+
+    /**
+     * Expands the visual rect symmetrically to meet [minHitW] x [minHitH] world units
+     * (default 64u = 48.7dp on Pixel 10 411dp landscape height) without altering visual layout.
+     */
+    fun expandedHitRect(
+        minHitW: Float = OrbitUiLayout.MIN_HIT_TARGET_UNITS,
+        minHitH: Float = OrbitUiLayout.MIN_HIT_TARGET_UNITS,
+        out: HitRect = HitRect(),
+    ): HitRect {
+        val padX = ((minHitW - w) * 0.5f).coerceAtLeast(0f)
+        val padY = ((minHitH - h) * 0.5f).coerceAtLeast(0f)
+        return out.set(x - padX, y - padY, w + padX * 2f, h + padY * 2f)
+    }
+
+    fun containsWithMinTarget(
+        px: Float,
+        py: Float,
+        minHitW: Float = OrbitUiLayout.MIN_HIT_TARGET_UNITS,
+        minHitH: Float = OrbitUiLayout.MIN_HIT_TARGET_UNITS,
+    ): Boolean {
+        val padX = ((minHitW - w) * 0.5f).coerceAtLeast(0f)
+        val padY = ((minHitH - h) * 0.5f).coerceAtLeast(0f)
+        return px >= x - padX && px <= x + w + padX && py >= y - padY && py <= y + h + padY
+    }
+}
+
+/**
+ * Reusable safe-area insets in ExtendViewport Y-up world units (display cutouts + system gestures).
+ */
+class SafeAreaInsets(
+    var left: Float = 0f,
+    var right: Float = 0f,
+    var top: Float = 0f,
+    var bottom: Float = 0f,
+) {
+    fun set(l: Float, r: Float, t: Float, b: Float): SafeAreaInsets {
+        left = l
+        right = r
+        top = t
+        bottom = b
+        return this
+    }
+
+    companion object {
+        val ZERO: SafeAreaInsets = SafeAreaInsets()
+
+        fun fromPixelInsets(
+            leftPx: Int,
+            rightPx: Int,
+            topPx: Int,
+            bottomPx: Int,
+            screenW: Int,
+            screenH: Int,
+            worldW: Float,
+            worldH: Float,
+            out: SafeAreaInsets = SafeAreaInsets(),
+        ): SafeAreaInsets {
+            if (screenW <= 0 || screenH <= 0) return out.set(0f, 0f, 0f, 0f)
+            val scaleX = worldW / screenW.toFloat()
+            val scaleY = worldH / screenH.toFloat()
+            val maxHoriz = worldW * 0.18f
+            val maxVert = worldH * 0.18f
+            return out.set(
+                (leftPx.coerceAtLeast(0) * scaleX).coerceAtMost(maxHoriz),
+                (rightPx.coerceAtLeast(0) * scaleX).coerceAtMost(maxHoriz),
+                (topPx.coerceAtLeast(0) * scaleY).coerceAtMost(maxVert),
+                (bottomPx.coerceAtLeast(0) * scaleY).coerceAtMost(maxVert),
+            )
+        }
+    }
+}
+
+/**
+ * Thread-safe bridge for Android WindowInsets pixel metrics and display density read on UI thread
+ * and consumed without allocation on the GL render thread.
+ */
+class PixelSafeInsets {
+    @Volatile var leftPx: Int = 0
+    @Volatile var rightPx: Int = 0
+    @Volatile var topPx: Int = 0
+    @Volatile var bottomPx: Int = 0
+    @Volatile var density: Float = 1f
 }
 
 /**
@@ -145,10 +230,25 @@ object OrbitTypography {
  */
 object OrbitUiLayout {
     const val HUD_BAR_HEIGHT = 52f
+    const val MIN_HIT_TARGET_UNITS = ControlIconSpec.MIN_HIT_TARGET_UNITS
 
-    // Squad Draft widened geometry (860 x 496 inside 960 x 540 base viewport)
+    // Title screen layout metrics
+    const val TITLE_CARD_H = 464f
+    const val TITLE_HEADLINE_Y = 414f
+    const val TITLE_SUBTITLE_Y = 368f
+    const val TITLE_STATS_Y = 38f
+
+    // Pause & Match Over layout metrics
+    const val PAUSE_CARD_H = 356f
+    const val PAUSE_TITLE_Y = 316f
+    const val MATCH_OVER_CARD_H = 356f
+    const val MATCH_OVER_HEADLINE_Y = 310f
+    const val MATCH_OVER_SUMMARY_Y = 256f
+    const val MATCH_OVER_DIFF_Y = 230f
+
+    // Squad Draft widened geometry (860 x 512 inside 960 x 540 base viewport; 65u vertical row pitch)
     const val DRAFT_CARD_W = 860f
-    const val DRAFT_CARD_H = 496f
+    const val DRAFT_CARD_H = 512f
     const val DRAFT_CARD_PAD = 12f
     const val DRAFT_BACK_W = 56f
     const val DRAFT_LAUNCH_W = 114f
@@ -165,12 +265,27 @@ object OrbitUiLayout {
     // Shared modal header X close button & Settings icon row metrics
     const val HEADER_CLOSE_SIZE = 48f
     const val HEADER_CLOSE_INSET = 12f
+    const val SETTINGS_CARD_H = 504f
+    const val SETTINGS_HDR_TOP_Y = 412f
+    const val SETTINGS_HDR_A11Y_Y = 236f
+    const val SETTINGS_HDR_DATA_Y = 172f
     const val SETTINGS_ICON_CENTER_OFFSET = 24f
     const val SETTINGS_ICON_TEXT_LEFT = 42f
 
     // Warp Banner geometry (widened to fit longest "VANGUARD  VS  VANGUARD" headline)
     const val WARP_BANNER_W = 436f
     const val WARP_BANNER_H = 60f
+
+    /**
+     * Determines whether Android's Back key / predictive back gesture should be intercepted
+     * by the game. Returns false on GamePhase.TITLE when no splash or modal is active so the
+     * OS exits cleanly to the launcher.
+     */
+    fun shouldCatchBackKey(
+        splashActive: Boolean,
+        hasActiveModal: Boolean,
+        phase: GamePhase,
+    ): Boolean = splashActive || hasActiveModal || phase != GamePhase.TITLE
 
     fun layoutShipGrid(x: Float, y: Float, w: Float, h: Float, outCells: Array<HitRect>) {
         val cols = 3
@@ -195,13 +310,24 @@ object OrbitUiLayout {
         outClockPill: HitRect,
         outP1Bar: HitRect,
         outP2Bar: HitRect,
+        safeLeft: Float = 0f,
+        safeRight: Float = 0f,
+        safeTop: Float = 0f,
     ) {
-        val barY = bottomY + worldH - HUD_BAR_HEIGHT
-        val cx = leftX + worldW * 0.5f
-        outPauseBtn.set(leftX + worldW - 58f, barY + 2f, 50f, 48f)
+        val sl = safeLeft.coerceAtLeast(0f)
+        val sr = safeRight.coerceAtLeast(0f)
+        val st = safeTop.coerceAtLeast(0f)
+        val safeL = leftX + sl
+        val safeR = leftX + worldW - sr
+        val barY = bottomY + worldH - HUD_BAR_HEIGHT - st
+        val cx = (safeL + safeR) * 0.5f
+        outPauseBtn.set(safeR - 58f, barY + 2f, 50f, 48f)
         outClockPill.set(cx - 72f, barY + 7f, 144f, 38f)
-        val barW = min(220f, worldW * 0.23f)
-        val p1BarX = leftX + 16f
+
+        val p1BarX = safeL + 16f
+        val maxLeftBar = (outClockPill.x - 100f) - p1BarX
+        val maxRightBar = (outPauseBtn.x - 14f) - (outClockPill.right + 48f)
+        val barW = min(220f, min(worldW * 0.23f, min(maxLeftBar, maxRightBar))).coerceAtLeast(100f)
         val p2BarX = outPauseBtn.x - 14f - barW
         outP1Bar.set(p1BarX, barY + 6f, barW, 21f)
         outP2Bar.set(p2BarX, barY + 6f, barW, 21f)
@@ -233,15 +359,15 @@ object OrbitUiLayout {
     ) {
         val cx = leftX + worldW * 0.5f
         val cy = bottomY + worldH * 0.5f
-        outCard.set(cx - 220f, cy - 228f, 440f, 456f)
+        outCard.set(cx - 220f, cy - TITLE_CARD_H * 0.5f, 440f, TITLE_CARD_H)
         val bx = outCard.x + 28f
         val bw = outCard.w - 56f
-        outBtn1.set(bx, outCard.y + 266f, bw, 52f)
-        outBtn2.set(bx, outCard.y + 204f, bw, 52f)
-        outBtn3.set(bx, outCard.y + 142f, bw, 52f)
+        outBtn1.set(bx, outCard.y + 268f, bw, 52f)
+        outBtn2.set(bx, outCard.y + 203f, bw, 52f)
+        outBtn3.set(bx, outCard.y + 138f, bw, 52f)
         val halfW = (bw - 12f) * 0.5f
-        outBtn4.set(bx, outCard.y + 78f, halfW, 50f)
-        outBtn5.set(bx + halfW + 12f, outCard.y + 78f, halfW, 50f)
+        outBtn4.set(bx, outCard.y + 74f, halfW, 50f)
+        outBtn5.set(bx + halfW + 12f, outCard.y + 74f, halfW, 50f)
     }
 
     fun layoutQuickSelect(
@@ -295,7 +421,7 @@ object OrbitUiLayout {
             outSlotBtns[i].set(slotStartX + i * (DRAFT_SLOT_W + DRAFT_SLOT_GAP), topRowY, DRAFT_SLOT_W, DRAFT_BTN_H)
         }
 
-        val presetY = outCard.y + outCard.h - 114f
+        val presetY = topRowY - 65f
         var px = outCard.x + DRAFT_CARD_PAD
         for (i in 0 until 4) {
             outPresetBtns[i].set(px, presetY, DRAFT_PRESET_W, DRAFT_BTN_H)
@@ -305,7 +431,7 @@ object OrbitUiLayout {
 
         outBudgetBar.set(
             outCard.x + DRAFT_CARD_PAD,
-            presetY - 19f,
+            presetY - 21f,
             outCard.w - DRAFT_BUDGET_BAR_RESERVE,
             DRAFT_BUDGET_BAR_H,
         )
@@ -314,7 +440,7 @@ object OrbitUiLayout {
             outCard.x + DRAFT_CARD_PAD,
             outCard.y + DRAFT_CARD_PAD,
             outCard.w - DRAFT_CARD_PAD * 2f,
-            outCard.h - 156f,
+            outCard.h - 172f,
             outShipCells,
         )
     }
@@ -368,13 +494,13 @@ object OrbitUiLayout {
     ) {
         val cx = leftX + worldW * 0.5f
         val cy = bottomY + worldH * 0.5f
-        outCard.set(cx - 200f, cy - 172f, 400f, 344f)
+        outCard.set(cx - 200f, cy - PAUSE_CARD_H * 0.5f, 400f, PAUSE_CARD_H)
         val bx = outCard.x + 28f
         val bw = outCard.w - 56f
-        outBtn1.set(bx, outCard.y + 216f, bw, 50f)
-        outBtn2.set(bx, outCard.y + 154f, bw, 50f)
-        outBtn3.set(bx, outCard.y + 92f, bw, 50f)
-        outBtn4.set(bx, outCard.y + 30f, bw, 50f)
+        outBtn1.set(bx, outCard.y + 221f, bw, 50f)
+        outBtn2.set(bx, outCard.y + 156f, bw, 50f)
+        outBtn3.set(bx, outCard.y + 91f, bw, 50f)
+        outBtn4.set(bx, outCard.y + 26f, bw, 50f)
     }
 
     fun layoutMatchOverModal(
@@ -390,16 +516,16 @@ object OrbitUiLayout {
     ) {
         val cx = leftX + worldW * 0.5f
         val cy = bottomY + worldH * 0.5f
-        outCard.set(cx - 220f, cy - 176f, 440f, 352f)
+        outCard.set(cx - 220f, cy - MATCH_OVER_CARD_H * 0.5f, 440f, MATCH_OVER_CARD_H)
         val bx = outCard.x + 28f
         val bw = outCard.w - 56f
-        outBtn1.set(bx, outCard.y + 156f, bw, 52f)
+        outBtn1.set(bx, outCard.y + 158f, bw, 52f)
         if (isQuickDuel) {
-            outBtn2.set(bx, outCard.y + 92f, bw, 50f)
-            outBtn3.set(bx, outCard.y + 30f, bw, 50f)
+            outBtn2.set(bx, outCard.y + 93f, bw, 50f)
+            outBtn3.set(bx, outCard.y + 28f, bw, 50f)
         } else {
             outBtn2.set(0f, 0f, 0f, 0f)
-            outBtn3.set(bx, outCard.y + 92f, bw, 50f)
+            outBtn3.set(bx, outCard.y + 93f, bw, 50f)
         }
     }
 
@@ -435,7 +561,7 @@ object OrbitUiLayout {
     ) {
         val cx = leftX + worldW * 0.5f
         val cy = bottomY + worldH * 0.5f
-        outCard.set(cx - 330f, cy - 238f, 660f, 476f)
+        outCard.set(cx - 330f, cy - SETTINGS_CARD_H * 0.5f, 660f, SETTINGS_CARD_H)
         outDoneBtn.set(
             outCard.right - HEADER_CLOSE_INSET - HEADER_CLOSE_SIZE,
             outCard.top - HEADER_CLOSE_INSET - HEADER_CLOSE_SIZE,
@@ -447,16 +573,16 @@ object OrbitUiLayout {
         val leftColX = outCard.x + 18f
         val rightColX = outCard.x + 338f
 
-        outSettingBtns[0].set(leftColX, outCard.y + 320f, colW, 50f)
-        outSettingBtns[1].set(leftColX, outCard.y + 260f, colW, 50f)
-        outSettingBtns[2].set(leftColX, outCard.y + 200f, colW, 50f)
-        outSettingBtns[7].set(leftColX, outCard.y + 92f, colW, 50f)
+        outSettingBtns[0].set(leftColX, outCard.y + 344f, colW, 50f)
+        outSettingBtns[1].set(leftColX, outCard.y + 279f, colW, 50f)
+        outSettingBtns[2].set(leftColX, outCard.y + 214f, colW, 50f)
+        outSettingBtns[7].set(leftColX, outCard.y + 97f, colW, 50f)
         outSettingBtns[8].set(leftColX, outCard.y + 32f, colW, 50f)
 
-        outSettingBtns[3].set(rightColX, outCard.y + 320f, colW, 50f)
-        outSettingBtns[4].set(rightColX, outCard.y + 260f, colW, 50f)
-        outSettingBtns[5].set(rightColX, outCard.y + 152f, colW, 50f)
-        outSettingBtns[6].set(rightColX, outCard.y + 92f, colW, 50f)
+        outSettingBtns[3].set(rightColX, outCard.y + 344f, colW, 50f)
+        outSettingBtns[4].set(rightColX, outCard.y + 279f, colW, 50f)
+        outSettingBtns[5].set(rightColX, outCard.y + 162f, colW, 50f)
+        outSettingBtns[6].set(rightColX, outCard.y + 97f, colW, 50f)
     }
 
     fun layoutResetConfirmModal(
@@ -494,8 +620,8 @@ object OrbitUiLayout {
         val bw = outCard.w - 56f
         val halfW = (bw - 12f) * 0.5f
         outTrustPill.set(cx - 202f, outCard.y + 206f, 404f, 34f)
-        outPrivacyBtn.set(bx, outCard.y + 92f, halfW, 48f)
-        outRateBtn.set(bx + halfW + 12f, outCard.y + 92f, halfW, 48f)
+        outPrivacyBtn.set(bx, outCard.y + 95f, halfW, 48f)
+        outRateBtn.set(bx + halfW + 12f, outCard.y + 95f, halfW, 48f)
         outCloseBtn.set(bx, outCard.y + 28f, bw, 50f)
         outHeaderCloseBtn?.set(
             outCard.right - HEADER_CLOSE_INSET - HEADER_CLOSE_SIZE,

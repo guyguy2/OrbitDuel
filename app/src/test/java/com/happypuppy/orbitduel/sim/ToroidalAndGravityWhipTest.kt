@@ -100,6 +100,36 @@ class ToroidalAndGravityWhipTest {
     }
 
     @Test
+    fun openSpaceThrustDecaysExcessSpeedInsteadOfAccelerating() {
+        val spec = ShipCatalog.specOf(ShipId.VANGUARD)
+        val initialSpeed = spec.maxSpeed + 5f
+        val ship = ShipState(slot = 0, shipId = ShipId.VANGUARD).apply {
+            // Well outside GRAVITY_MAX_RADIUS (460 u) from planet (800, 550)
+            x = 120f
+            y = 120f
+            vx = initialSpeed
+            vy = 0f
+            angleDeg = 0f
+        }
+        val events = mutableListOf<SimEvent>()
+        var peakSpeed = initialSpeed
+        repeat(120) {
+            PhysicsAndGravitySystem.stepShipKinematics(ship, ControlInput(thrust = true), OrbitEngine.STEP, 1f, 1f, events)
+            val spd = sqrt(ship.vx * ship.vx + ship.vy * ship.vy)
+            if (spd > peakSpeed) peakSpeed = spd
+        }
+        val finalSpeed = sqrt(ship.vx * ship.vx + ship.vy * ship.vy)
+        assertTrue(
+            "Open-space thrust must not accelerate above initial overspeed ($initialSpeed), peaked at $peakSpeed",
+            peakSpeed <= initialSpeed + 0.01f,
+        )
+        assertTrue(
+            "Open-space excess speed should decay back toward maxSpeed (${spec.maxSpeed}), ended at $finalSpeed",
+            finalSpeed < spec.maxSpeed + 1.5f,
+        )
+    }
+
+    @Test
     fun planetBounceDeals2CrewDamageAndGrantsGraceWindow() {
         val ship = ShipState(slot = 0, shipId = ShipId.VANGUARD).apply {
             x = ToroidalMath.PLANET_X + PhysicsAndGravitySystem.PLANET_RADIUS + 18f

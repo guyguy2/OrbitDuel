@@ -105,6 +105,17 @@ class OrbitUiTypographyAndLayoutTest {
             "$tag touch target ${rect.w}x${rect.h} must be >= ${OrbitTypography.MIN_TOUCH_TARGET}",
             rect.w >= OrbitTypography.MIN_TOUCH_TARGET - 0.01f && rect.h >= OrbitTypography.MIN_TOUCH_TARGET - 0.01f,
         )
+        val expanded = rect.expandedHitRect()
+        assertTrue(
+            "$tag expanded hit target ${expanded.w}x${expanded.h} must be >= ${OrbitUiLayout.MIN_HIT_TARGET_UNITS} (>= 48dp on Pixel 10)",
+            expanded.w >= OrbitUiLayout.MIN_HIT_TARGET_UNITS - 0.01f &&
+                expanded.h >= OrbitUiLayout.MIN_HIT_TARGET_UNITS - 0.01f,
+        )
+    }
+
+    private fun assertExpandedHitNoOverlaps(tag: String, interactiveButtons: List<Pair<String, HitRect>>) {
+        val expanded = interactiveButtons.map { (name, rect) -> name to rect.expandedHitRect() }
+        assertNoOverlaps("$tag[expanded-hit]", expanded)
     }
 
     @Test
@@ -236,6 +247,16 @@ class OrbitUiTypographyAndLayoutTest {
             topAndMidElements += "budgetLabel" to budgetInk
 
             assertNoOverlaps(tag, topAndMidElements)
+            assertExpandedHitNoOverlaps(
+                tag,
+                buildList {
+                    add("back" to back)
+                    add("launch" to launch)
+                    slots.forEachIndexed { i, r -> add("slot[$i]" to r) }
+                    presets.forEachIndexed { i, r -> add("preset[$i]" to r) }
+                    shipCells.forEachIndexed { i, r -> add("shipCell[$i]" to r) }
+                },
+            )
             verifyShipGridCardText(tag, shipCells)
         }
     }
@@ -281,17 +302,21 @@ class OrbitUiTypographyAndLayoutTest {
                 assertTrue("Title($vpTag) btn${i + 1} inside card", inside(b, card, 12f, 12f))
             }
             val titleBoxes = listOf(
-                "headline" to inkBoxCentered("ORBIT DUEL", cx, card.y + 408f, OrbitTypography.TITLE_HEADLINE),
-                "subtitle" to inkBoxCentered("16-BIT GRAVITY-WELL ARENA COMBAT", cx, card.y + 362f, OrbitTypography.BODY_PRIMARY),
+                "headline" to inkBoxCentered("ORBIT DUEL", cx, card.y + OrbitUiLayout.TITLE_HEADLINE_Y, OrbitTypography.TITLE_HEADLINE),
+                "subtitle" to inkBoxCentered("16-BIT GRAVITY-WELL ARENA COMBAT", cx, card.y + OrbitUiLayout.TITLE_SUBTITLE_Y, OrbitTypography.BODY_PRIMARY),
                 "btn1" to btn1,
                 "btn2" to btn2,
                 "btn3" to btn3,
                 "btn4" to btn4,
                 "btn5" to btn5,
-                "stats" to inkBoxCentered("DUELS 99W-99L  |  SQUADS 99W  |  STARS 6/6", cx, card.y + 38f, OrbitTypography.BODY_COMPACT),
+                "stats" to inkBoxCentered("DUELS 99W-99L  |  SQUADS 99W  |  STARS 6/6", cx, card.y + OrbitUiLayout.TITLE_STATS_Y, OrbitTypography.BODY_COMPACT),
             )
             titleBoxes.forEach { (n, b) -> assertTrue("Title($vpTag) $n inside card", inside(b, card, 8f, 8f)) }
             assertNoOverlaps("Title($vpTag)", titleBoxes)
+            assertExpandedHitNoOverlaps(
+                "Title($vpTag)",
+                listOf("btn1" to btn1, "btn2" to btn2, "btn3" to btn3, "btn4" to btn4, "btn5" to btn5),
+            )
             assertTrue(inside(inkBoxCentered("QUICK DUEL (1V1)", btn1.centerX, btn1.centerY, OrbitTypography.TITLE_PRIMARY_CTA), btn1, 8f, 6f))
             assertTrue(inside(inkBoxCentered("SQUAD CLASH (3V3)", btn2.centerX, btn2.centerY, OrbitTypography.TITLE_SECONDARY_CTA), btn2, 8f, 6f))
             assertTrue(inside(inkBoxCentered("ARCADE GAUNTLET", btn3.centerX, btn3.centerY, OrbitTypography.TITLE_SECONDARY_CTA), btn3, 8f, 6f))
@@ -314,6 +339,7 @@ class OrbitUiTypographyAndLayoutTest {
             quickElements.filter { it.first != "header" }.forEach { (n, r) -> assertTouchTarget("QuickSelect($vpTag) $n", r) }
             quickElements.forEach { (n, r) -> assertTrue("QuickSelect($vpTag) $n inside card", inside(r, card, 10f, 10f)) }
             assertNoOverlaps("QuickSelect($vpTag)", quickElements)
+            assertExpandedHitNoOverlaps("QuickSelect($vpTag)", quickElements.filter { it.first != "header" })
             assertTrue(inside(inkBoxCentered("PICK: CPU (P2)", pick.centerX, pick.centerY, OrbitTypography.QUICK_PICK_BTN), pick, 6f, 6f))
             for (d in AiDifficulty.entries) {
                 assertTrue(inside(inkBoxCentered("AI: ${d.name}", ai.centerX, ai.centerY, OrbitTypography.SECONDARY_BTN), ai, 6f, 6f))
@@ -331,6 +357,7 @@ class OrbitUiTypographyAndLayoutTest {
             listOf(back, primary).forEach { assertTouchTarget("Gauntlet($vpTag)", it) }
             gElements.forEach { (n, r) -> assertTrue("Gauntlet($vpTag) $n inside card", inside(r, card, 10f, 10f)) }
             assertNoOverlaps("Gauntlet($vpTag)", gElements)
+            assertExpandedHitNoOverlaps("Gauntlet($vpTag)", gElements.filter { it.first != "title" && it.first != "sub" })
             assertTrue(inside(inkBoxCentered("START", primary.centerX, primary.centerY, OrbitTypography.ACTION_CTA), primary, 6f, 6f))
         }
     }
@@ -422,10 +449,11 @@ class OrbitUiTypographyAndLayoutTest {
             assertNoOverlaps(
                 "Pause($vpTag)",
                 listOf(
-                    "title" to inkBoxCentered("PAUSED", cx, card.y + 306f, OrbitTypography.PAUSE_TITLE),
+                    "title" to inkBoxCentered("PAUSED", cx, card.y + OrbitUiLayout.PAUSE_TITLE_Y, OrbitTypography.PAUSE_TITLE),
                     "btn1" to btn1, "btn2" to btn2, "btn3" to btn3, "btn4" to btn4,
                 ),
             )
+            assertExpandedHitNoOverlaps("Pause($vpTag)", listOf("btn1" to btn1, "btn2" to btn2, "btn3" to btn3, "btn4" to btn4))
             assertTrue(inside(inkBoxCentered("RESUME", btn1.centerX, btn1.centerY, OrbitTypography.MODAL_PRIMARY_CTA), btn1, 8f, 6f))
             assertTrue(inside(inkBoxCentered("RESTART MATCH", btn2.centerX, btn2.centerY, OrbitTypography.ACTION_CTA), btn2, 8f, 6f))
 
@@ -438,15 +466,19 @@ class OrbitUiTypographyAndLayoutTest {
                 if (isQuick) assertTouchTarget("MatchOver($vpTag) btn2", btn2)
                 val summary = if (isQuick) "ROUND TIME 99:59  |  WINS: 999" else "GAUNTLET CLEARED! GOLD STAR UNLOCKED"
                 val boxes = mutableListOf(
-                    "headline" to inkBoxCentered("VICTORY!", cx, card.y + 306f, OrbitTypography.MATCH_OVER_HEADLINE),
-                    "summary" to inkBoxCentered(summary, cx, card.y + 252f, OrbitTypography.BODY_SECONDARY),
-                    "difficulty" to inkBoxCentered("DIFFICULTY: VETERAN", cx, card.y + 226f, OrbitTypography.CAPTION),
+                    "headline" to inkBoxCentered("VICTORY!", cx, card.y + OrbitUiLayout.MATCH_OVER_HEADLINE_Y, OrbitTypography.MATCH_OVER_HEADLINE),
+                    "summary" to inkBoxCentered(summary, cx, card.y + OrbitUiLayout.MATCH_OVER_SUMMARY_Y, OrbitTypography.BODY_SECONDARY),
+                    "difficulty" to inkBoxCentered("DIFFICULTY: VETERAN", cx, card.y + OrbitUiLayout.MATCH_OVER_DIFF_Y, OrbitTypography.CAPTION),
                     "btn1" to btn1,
                     "btn3" to btn3,
                 )
                 if (isQuick) boxes += "btn2" to btn2
                 boxes.forEach { (n, b) -> assertTrue("MatchOver($vpTag) $n inside card", inside(b, card, 8f, 8f)) }
                 assertNoOverlaps("MatchOver($vpTag, quick=$isQuick)", boxes)
+                assertExpandedHitNoOverlaps(
+                    "MatchOver($vpTag, quick=$isQuick)",
+                    if (isQuick) listOf("btn1" to btn1, "btn2" to btn2, "btn3" to btn3) else listOf("btn1" to btn1, "btn3" to btn3),
+                )
             }
 
             // 6. How-To-Play Modal
@@ -492,10 +524,10 @@ class OrbitUiTypographyAndLayoutTest {
             val settingsBoxes = mutableListOf<Pair<String, HitRect>>(
                 "title" to inkBoxLeft("SETTINGS", card.x + 22f, card.y + card.h - 34f, OrbitTypography.SETTINGS_TITLE),
                 "done" to back,
-                "hdr1" to inkBoxLeft("AUDIO & FEEDBACK", leftColX, card.y + 388f, OrbitTypography.CAPTION),
-                "hdr2" to inkBoxLeft("CONTROLS & GAMEPLAY", rightColX, card.y + 388f, OrbitTypography.CAPTION),
-                "hdr3" to inkBoxLeft("ACCESSIBILITY", rightColX, card.y + 220f, OrbitTypography.CAPTION),
-                "hdr4" to inkBoxLeft("DATA & ABOUT", leftColX, card.y + 160f, OrbitTypography.CAPTION),
+                "hdr1" to inkBoxLeft("AUDIO & FEEDBACK", leftColX, card.y + OrbitUiLayout.SETTINGS_HDR_TOP_Y, OrbitTypography.CAPTION),
+                "hdr2" to inkBoxLeft("CONTROLS & GAMEPLAY", rightColX, card.y + OrbitUiLayout.SETTINGS_HDR_TOP_Y, OrbitTypography.CAPTION),
+                "hdr3" to inkBoxLeft("ACCESSIBILITY", rightColX, card.y + OrbitUiLayout.SETTINGS_HDR_A11Y_Y, OrbitTypography.CAPTION),
+                "hdr4" to inkBoxLeft("DATA & ABOUT", leftColX, card.y + OrbitUiLayout.SETTINGS_HDR_DATA_Y, OrbitTypography.CAPTION),
             )
             settingBtns.forEachIndexed { i, r ->
                 assertTouchTarget("Settings($vpTag) btn[$i]", r)
@@ -503,6 +535,13 @@ class OrbitUiTypographyAndLayoutTest {
                 settingsBoxes += "btn[$i]" to r
             }
             assertNoOverlaps("Settings($vpTag)", settingsBoxes)
+            assertExpandedHitNoOverlaps(
+                "Settings($vpTag)",
+                buildList {
+                    add("done" to back)
+                    settingBtns.forEachIndexed { i, r -> add("btn[$i]" to r) }
+                },
+            )
 
             val rowPairs = listOf(
                 Triple(settingBtns[0], "Sound Effects", "OFF"),
@@ -563,7 +602,61 @@ class OrbitUiTypographyAndLayoutTest {
             )
             aboutBoxes.forEach { (n, b) -> assertTrue("About($vpTag) $n inside card", inside(b, card, 12f, 12f)) }
             assertNoOverlaps("About($vpTag)", aboutBoxes)
+            assertExpandedHitNoOverlaps(
+                "About($vpTag)",
+                listOf("headerClose" to aboutCloseX, "privacy" to btn1, "rate" to btn2, "close" to btn3),
+            )
         }
+    }
+
+    @Test
+    fun topHudBarRespectsDisplayCutoutAndGestureSafeAreaInsets() {
+        val pauseBtn = HitRect()
+        val clockPill = HitRect()
+        val p1Bar = HitRect()
+        val p2Bar = HitRect()
+        val insetCases = listOf(
+            // (leftX, bottomY, worldW, worldH, safeLeft, safeRight, safeTop)
+            floatArrayOf(-120f, 0f, 1200f, 540f, 64f, 36f, 0f),
+            floatArrayOf(-120f, 0f, 1200f, 540f, 36f, 64f, 0f),
+            floatArrayOf(0f, 0f, 960f, 540f, 52f, 52f, 12f),
+        )
+        for (c in insetCases) {
+            val lx = c[0]
+            val by = c[1]
+            val ww = c[2]
+            val wh = c[3]
+            val sl = c[4]
+            val sr = c[5]
+            val st = c[6]
+            OrbitUiLayout.layoutTopHudBar(lx, by, ww, wh, pauseBtn, clockPill, p1Bar, p2Bar, sl, sr, st)
+            val safeMinX = lx + sl
+            val safeMaxX = lx + ww - sr
+            val safeMaxY = by + wh - st
+
+            assertTrue("p1Bar left (${p1Bar.x}) must clear safeLeft ($safeMinX)", p1Bar.x >= safeMinX + 8f)
+            assertTrue("pauseBtn right (${pauseBtn.right}) must clear safeRight ($safeMaxX)", pauseBtn.right <= safeMaxX)
+            assertTrue("pauseBtn top (${pauseBtn.top}) must clear safeTop ($safeMaxY)", pauseBtn.top <= safeMaxY)
+            assertNoOverlaps(
+                "HUD-safe(${ww.toInt()}, sl=${sl.toInt()}, sr=${sr.toInt()})",
+                listOf("p1Bar" to p1Bar, "clockPill" to clockPill, "p2Bar" to p2Bar, "pause" to pauseBtn),
+            )
+        }
+
+        // Verify pixel-to-world inset conversion scales proportionally and clamps extreme values
+        val converted = SafeAreaInsets.fromPixelInsets(
+            leftPx = 128,
+            rightPx = 72,
+            topPx = 0,
+            bottomPx = 64,
+            screenW = 2400,
+            screenH = 1080,
+            worldW = 1200f,
+            worldH = 540f,
+        )
+        assertTrue("Expected ~64u left inset, got ${converted.left}", converted.left in 63.9f..64.1f)
+        assertTrue("Expected ~36u right inset, got ${converted.right}", converted.right in 35.9f..36.1f)
+        assertTrue("Expected ~32u bottom inset, got ${converted.bottom}", converted.bottom in 31.9f..32.1f)
     }
 
     private fun verifyShipGridCardText(tag: String, shipCells: Array<HitRect>) {

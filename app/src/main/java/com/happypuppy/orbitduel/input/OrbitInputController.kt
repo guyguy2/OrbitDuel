@@ -14,6 +14,7 @@ import com.happypuppy.orbitduel.sim.ControlScheme
 import com.happypuppy.orbitduel.sim.PadVisualState
 import com.happypuppy.orbitduel.sim.ShipId
 import com.happypuppy.orbitduel.sim.ShipState
+import com.happypuppy.orbitduel.sim.SideWingControlLayout
 import com.happypuppy.orbitduel.sim.ToroidalMath
 import com.happypuppy.orbitduel.ui.GameUiPalette
 import com.happypuppy.orbitduel.ui.GameUiPrimitives
@@ -33,6 +34,7 @@ class OrbitInputController {
     private var rightX: Float = 960f
     private var bottomY: Float = 0f
     private var worldW: Float = 960f
+    private val wingLayout = SideWingControlLayout()
 
     // Twin-Thumb geometry
     private var stickRestX: Float = 104f
@@ -45,20 +47,20 @@ class OrbitInputController {
     private var stickAngleDeg: Float? = null
     private var stickMagnitude: Float = 0f
 
-    private var fireCenterX: Float = 816f
+    private var fireCenterX: Float = 812f
     private var fireCenterY: Float = 92f
     private var specialCenterX: Float = 900f
-    private var specialCenterY: Float = 158f
+    private var specialCenterY: Float = 162f
 
     // Classic Buttons geometry
     private val rotLeftRect = HitRect()
     private val rotRightRect = HitRect()
-    private var classicThrustX: Float = 752f
-    private var classicThrustY: Float = 82f
-    private var classicFireX: Float = 840f
-    private var classicFireY: Float = 94f
-    private var classicSpecialX: Float = 902f
-    private var classicSpecialY: Float = 166f
+    private var classicThrustX: Float = 748f
+    private var classicThrustY: Float = 78f
+    private var classicFireX: Float = 844f
+    private var classicFireY: Float = 90f
+    private var classicSpecialX: Float = 906f
+    private var classicSpecialY: Float = 168f
 
     // Pointer ownership (isolated by pointerId)
     private var rotLeftPtr: Int = -1
@@ -68,36 +70,64 @@ class OrbitInputController {
     private var specialPtr: Int = -1
 
     private val scratchColor = Color()
+    private val scratchInput = ControlInput()
 
-    fun updateBounds(left: Float, bottom: Float, width: Float) {
+    fun updateBounds(
+        left: Float,
+        bottom: Float,
+        width: Float,
+        safeLeft: Float = 0f,
+        safeRight: Float = 0f,
+        safeBottom: Float = 0f,
+    ) {
         leftX = left
         bottomY = bottom
         worldW = width
         rightX = left + width
 
+        ControlIconSpec.computeSideWingLayout(
+            leftX = left,
+            bottomY = bottom,
+            worldW = width,
+            safeLeft = safeLeft,
+            safeRight = safeRight,
+            safeBottom = safeBottom,
+            out = wingLayout,
+        )
+
         // Twin-Thumb anchored centers
-        stickRestX = leftX + 104f
-        stickRestY = bottomY + 108f
+        stickRestX = wingLayout.stickRestX
+        stickRestY = wingLayout.stickRestY
         if (stickPointerId == -1) {
             stickOriginX = stickRestX
             stickOriginY = stickRestY
             stickKnobX = stickRestX
             stickKnobY = stickRestY
         }
-        fireCenterX = rightX - 144f
-        fireCenterY = bottomY + 92f
-        specialCenterX = rightX - 60f
-        specialCenterY = bottomY + 158f
+        fireCenterX = wingLayout.twinFireX
+        fireCenterY = wingLayout.twinFireY
+        specialCenterX = wingLayout.twinSpecialX
+        specialCenterY = wingLayout.twinSpecialY
 
-        // Classic Buttons layout (>= 64 u targets, 12 u gap)
-        rotLeftRect.set(leftX + 24f, bottomY + 46f, 68f, 64f)
-        rotRightRect.set(leftX + 104f, bottomY + 46f, 68f, 64f)
-        classicThrustX = rightX - 196f
-        classicThrustY = bottomY + 80f
-        classicFireX = rightX - 114f
-        classicFireY = bottomY + 92f
-        classicSpecialX = rightX - 56f
-        classicSpecialY = bottomY + 164f
+        // Classic Buttons layout (>= 64 u targets, non-overlapping padded hit circles)
+        rotLeftRect.set(
+            wingLayout.rotLeftX,
+            wingLayout.rotLeftY,
+            ControlIconSpec.CLASSIC_ROT_W,
+            ControlIconSpec.CLASSIC_ROT_H,
+        )
+        rotRightRect.set(
+            wingLayout.rotRightX,
+            wingLayout.rotRightY,
+            ControlIconSpec.CLASSIC_ROT_W,
+            ControlIconSpec.CLASSIC_ROT_H,
+        )
+        classicThrustX = wingLayout.classicThrustX
+        classicThrustY = wingLayout.classicThrustY
+        classicFireX = wingLayout.classicFireX
+        classicFireY = wingLayout.classicFireY
+        classicSpecialX = wingLayout.classicSpecialX
+        classicSpecialY = wingLayout.classicSpecialY
     }
 
     fun clearAllPointers() {
@@ -118,20 +148,24 @@ class OrbitInputController {
     fun touchDown(wx: Float, wy: Float, pointerId: Int, scheme: ControlScheme): Boolean {
         if (scheme == ControlScheme.TWIN_THUMB) {
             // Check right action pads first
-            if (firePtr == -1 && dist(wx, wy, fireCenterX, fireCenterY) <= FIRE_RADIUS + 14f) {
+            if (firePtr == -1 && dist(wx, wy, fireCenterX, fireCenterY) <= FIRE_RADIUS + TWIN_HIT_PAD) {
                 firePtr = pointerId
                 return true
             }
-            if (specialPtr == -1 && dist(wx, wy, specialCenterX, specialCenterY) <= SPECIAL_RADIUS + 14f) {
+            if (specialPtr == -1 && dist(wx, wy, specialCenterX, specialCenterY) <= SPECIAL_RADIUS + TWIN_HIT_PAD) {
                 specialPtr = pointerId
                 return true
             }
             // Left thumb zone floating/anchored stick
             if (stickPointerId == -1 && wx < leftX + worldW * 0.44f && wy < bottomY + 460f) {
                 stickPointerId = pointerId
-                // Anchor near thumb if close to rest zone, clamped clear of edges
-                stickOriginX = wx.coerceIn(leftX + 76f, leftX + worldW * 0.34f)
-                stickOriginY = wy.coerceIn(bottomY + 76f, bottomY + 240f)
+                // Anchor near thumb if close to rest zone, clamped clear of edges and safe areas
+                val minOriginX = wingLayout.usableLeft + 76f
+                val maxOriginX = (leftX + worldW * 0.34f).coerceAtLeast(minOriginX)
+                val minOriginY = wingLayout.usableBottom + 76f
+                val maxOriginY = (bottomY + 240f).coerceAtLeast(minOriginY)
+                stickOriginX = wx.coerceIn(minOriginX, maxOriginX)
+                stickOriginY = wy.coerceIn(minOriginY, maxOriginY)
                 updateStickFromPoint(wx, wy)
                 return true
             }
@@ -144,15 +178,15 @@ class OrbitInputController {
                 rotRightPtr = pointerId
                 return true
             }
-            if (thrustPtr == -1 && dist(wx, wy, classicThrustX, classicThrustY) <= CLASSIC_THRUST_RADIUS + 12f) {
+            if (thrustPtr == -1 && dist(wx, wy, classicThrustX, classicThrustY) <= CLASSIC_THRUST_RADIUS + CLASSIC_HIT_PAD) {
                 thrustPtr = pointerId
                 return true
             }
-            if (firePtr == -1 && dist(wx, wy, classicFireX, classicFireY) <= CLASSIC_FIRE_RADIUS + 12f) {
+            if (firePtr == -1 && dist(wx, wy, classicFireX, classicFireY) <= CLASSIC_FIRE_RADIUS + CLASSIC_HIT_PAD) {
                 firePtr = pointerId
                 return true
             }
-            if (specialPtr == -1 && dist(wx, wy, classicSpecialX, classicSpecialY) <= CLASSIC_SPECIAL_RADIUS + 12f) {
+            if (specialPtr == -1 && dist(wx, wy, classicSpecialX, classicSpecialY) <= CLASSIC_SPECIAL_RADIUS + CLASSIC_HIT_PAD) {
                 specialPtr = pointerId
                 return true
             }
@@ -239,7 +273,7 @@ class OrbitInputController {
         val special = keySpecial || specialPtr != -1
 
         return if (scheme == ControlScheme.TWIN_THUMB && stickPointerId != -1) {
-            ControlInput(
+            scratchInput.set(
                 rotateDir = rot,
                 thrust = thrust,
                 firePrimary = fire,
@@ -248,7 +282,7 @@ class OrbitInputController {
                 aimMagnitude = stickMagnitude,
             )
         } else {
-            ControlInput(
+            scratchInput.set(
                 rotateDir = rot,
                 thrust = thrust,
                 firePrimary = fire,
@@ -429,15 +463,17 @@ class OrbitInputController {
     }
 
     companion object {
-        const val STICK_OUTER_RADIUS = 64f
-        const val STICK_KNOB_RADIUS = 24f
-        const val STICK_DEADZONE = 0.12f
+        const val STICK_OUTER_RADIUS = ControlIconSpec.STICK_OUTER_RADIUS
+        const val STICK_KNOB_RADIUS = ControlIconSpec.STICK_KNOB_RADIUS
+        const val STICK_DEADZONE = ControlIconSpec.STICK_DEADZONE
 
-        const val FIRE_RADIUS = 40f
-        const val SPECIAL_RADIUS = 36f
+        const val FIRE_RADIUS = ControlIconSpec.TWIN_FIRE_RADIUS
+        const val SPECIAL_RADIUS = ControlIconSpec.TWIN_SPECIAL_RADIUS
+        const val TWIN_HIT_PAD = ControlIconSpec.TWIN_HIT_PAD
 
-        const val CLASSIC_THRUST_RADIUS = 34f
-        const val CLASSIC_FIRE_RADIUS = 36f
-        const val CLASSIC_SPECIAL_RADIUS = 34f
+        const val CLASSIC_THRUST_RADIUS = ControlIconSpec.CLASSIC_THRUST_RADIUS
+        const val CLASSIC_FIRE_RADIUS = ControlIconSpec.CLASSIC_FIRE_RADIUS
+        const val CLASSIC_SPECIAL_RADIUS = ControlIconSpec.CLASSIC_SPECIAL_RADIUS
+        const val CLASSIC_HIT_PAD = ControlIconSpec.CLASSIC_HIT_PAD
     }
 }

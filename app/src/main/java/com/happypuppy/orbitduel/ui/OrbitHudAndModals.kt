@@ -12,9 +12,9 @@ import com.happypuppy.orbitduel.sim.GameMode
 import com.happypuppy.orbitduel.sim.GamePhase
 import com.happypuppy.orbitduel.sim.HudSnapshot
 import com.happypuppy.orbitduel.sim.OrbitEngine
+import com.happypuppy.orbitduel.sim.OrbitRecords
 import com.happypuppy.orbitduel.sim.ShipCatalog
 import com.happypuppy.orbitduel.sim.ShipId
-import java.util.Locale
 import kotlin.math.min
 
 /**
@@ -68,6 +68,72 @@ class OrbitHudAndModals(
     private val draftSlotBtns = Array(3) { HitRect() }
     private val settingBtns = Array(9) { HitRect() }
     private val scratchColor = Color()
+
+    // Precomputed static & dirty-cached UI strings (zero steady-state per-frame allocations)
+    private val versionLabel: String = "VERSION ${buildInfo.versionName} (${buildInfo.versionCode})"
+    private val shipStarNames: Array<String> = Array(ShipCatalog.ALL_SHIPS.size) { "${ShipCatalog.ALL_SHIPS[it].shortName} *" }
+    private val shipCostLabels: Array<String> = Array(ShipCatalog.ALL_SHIPS.size) { "${ShipCatalog.ALL_SHIPS[it].pointCost}P" }
+    private val shipPrimaryLabels: Array<String> = Array(ShipCatalog.ALL_SHIPS.size) { "P: ${ShipCatalog.ALL_SHIPS[it].primaryName}" }
+    private val shipSpecialLabels: Array<String> = Array(ShipCatalog.ALL_SHIPS.size) { "S: ${ShipCatalog.ALL_SHIPS[it].specialName}" }
+    private val presetUpperNames: Array<String> = Array(ShipCatalog.SQUAD_PRESETS.size) { ShipCatalog.SQUAD_PRESETS[it].name.uppercase() }
+    private val presetPointsLabels: Array<String> = Array(ShipCatalog.SQUAD_PRESETS.size) { "${ShipCatalog.SQUAD_PRESETS[it].totalPoints} PTS" }
+
+    private val clockSb = StringBuilder(8)
+    private var cachedClockSec: Int = -1
+    private var cachedClockStr: String = "00:00"
+
+    private var cachedP1Ship: ShipId? = null
+    private var cachedP1Snares: Int = -1
+    private var cachedP1Label: String = ""
+    private var cachedP2Ship: ShipId? = null
+    private var cachedP2Snares: Int = -1
+    private var cachedP2Label: String = ""
+    private var cachedP1Crew: Int = -1
+    private var cachedP1MaxCrew: Int = -1
+    private var cachedP1CrewStr: String = ""
+    private var cachedP2Crew: Int = -1
+    private var cachedP2MaxCrew: Int = -1
+    private var cachedP2CrewStr: String = ""
+    private var cachedBout: Int = -1
+    private var cachedBoutTotal: Int = -1
+    private var cachedBoutStr: String = ""
+
+    private var cachedWarpP1: ShipId? = null
+    private var cachedWarpP2: ShipId? = null
+    private var cachedWarpVsStr: String = ""
+
+    private var cachedTitleRecords: OrbitRecords? = null
+    private var cachedTitleStatsStr: String = ""
+
+    private var cachedQuickP1: ShipId? = null
+    private var cachedQuickP2: ShipId? = null
+    private var cachedQuickP1Rnd: Boolean = false
+    private var cachedQuickP2Rnd: Boolean = false
+    private var cachedQuickHeaderStr: String = ""
+    private var cachedQuickDiff: AiDifficulty? = null
+    private var cachedQuickAiStr: String = ""
+
+    private val cachedDraftSlotShips: Array<ShipId?> = arrayOfNulls(3)
+    private val cachedDraftSlotStrs: Array<String> = Array(3) { "" }
+    private var cachedDraftBudgetPts: Int = -1
+    private var cachedDraftBudgetStr: String = ""
+
+    private var cachedGauntletBestMs: Long = -2L
+    private var cachedGauntletStreak: Int = -1
+    private var cachedGauntletSubStr: String = ""
+
+    private var cachedDeployShip: ShipId? = null
+    private var cachedDeployCrew: Int = -1
+    private var cachedDeployEnemyStr: String = ""
+
+    private var cachedMatchMode: GameMode? = null
+    private var cachedMatchWon: Boolean = false
+    private var cachedMatchClockSec: Int = -1
+    private var cachedMatchBout: Int = -1
+    private var cachedMatchWins: Int = -1
+    private var cachedMatchSummaryStr: String = ""
+    private var cachedMatchDiff: AiDifficulty? = null
+    private var cachedMatchDiffStr: String = ""
 
     fun hasBlockingOverlay(phase: GamePhase): Boolean =
         activeModal != OverlayModal.NONE ||
@@ -178,6 +244,8 @@ class OrbitHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeInsets: SafeAreaInsets = SafeAreaInsets.ZERO,
+        systemReducedMotion: Boolean = buildInfo.systemReducedMotionProvider(),
     ) {
         val showGameplayHud = engine.phase == GamePhase.WARP_IN ||
             engine.phase == GamePhase.PLAYING ||
@@ -186,39 +254,42 @@ class OrbitHudAndModals(
             engine.phase == GamePhase.SHIP_DEPLOY
 
         if (showGameplayHud) {
-            renderTopHudBar(shapes, batch, font, layout, hud, leftX, bottomY, worldW, worldH)
+            renderTopHudBar(shapes, batch, font, layout, hud, leftX, bottomY, worldW, worldH, safeInsets)
         }
+
+        val safeLeftX = leftX + safeInsets.left.coerceAtLeast(0f)
+        val safeWorldW = (worldW - safeInsets.left.coerceAtLeast(0f) - safeInsets.right.coerceAtLeast(0f)).coerceAtLeast(1f)
 
         // Priority: Global modal overlays (How-To-Play / Settings / Reset Confirm / About)
         when (activeModal) {
             OverlayModal.HOW_TO_PLAY -> {
-                renderHowToPlayModal(shapes, batch, font, layout, leftX, bottomY, worldW, worldH)
+                renderHowToPlayModal(shapes, batch, font, layout, leftX, bottomY, worldW, worldH, safeLeftX, safeWorldW)
                 return
             }
             OverlayModal.SETTINGS -> {
-                renderSettingsModal(shapes, batch, font, layout, engine, leftX, bottomY, worldW, worldH)
+                renderSettingsModal(shapes, batch, font, layout, engine, leftX, bottomY, worldW, worldH, safeLeftX, safeWorldW, systemReducedMotion)
                 return
             }
             OverlayModal.RESET_CONFIRM -> {
-                renderResetConfirmModal(shapes, batch, font, layout, leftX, bottomY, worldW, worldH)
+                renderResetConfirmModal(shapes, batch, font, layout, leftX, bottomY, worldW, worldH, safeLeftX, safeWorldW)
                 return
             }
             OverlayModal.ABOUT -> {
-                renderAboutModal(shapes, batch, font, layout, sprites, leftX, bottomY, worldW, worldH)
+                renderAboutModal(shapes, batch, font, layout, sprites, leftX, bottomY, worldW, worldH, safeLeftX, safeWorldW)
                 return
             }
             OverlayModal.NONE -> Unit
         }
 
         when (engine.phase) {
-            GamePhase.TITLE -> renderTitleScreen(shapes, batch, font, layout, engine, leftX, bottomY, worldW, worldH)
-            GamePhase.QUICK_SELECT -> renderQuickSelect(shapes, batch, font, layout, sprites, engine, leftX, bottomY, worldW, worldH)
-            GamePhase.SQUAD_DRAFT -> renderSquadDraft(shapes, batch, font, layout, sprites, engine, leftX, bottomY, worldW, worldH)
-            GamePhase.GAUNTLET_SELECT -> renderGauntletSelect(shapes, batch, font, layout, sprites, engine, leftX, bottomY, worldW, worldH)
-            GamePhase.PAUSED -> renderPauseModal(shapes, batch, font, layout, leftX, bottomY, worldW, worldH)
-            GamePhase.SHIP_DEPLOY -> renderShipDeployModal(shapes, batch, font, layout, sprites, engine, leftX, bottomY, worldW, worldH)
-            GamePhase.MATCH_OVER -> renderMatchOverModal(shapes, batch, font, layout, engine, hud, leftX, bottomY, worldW, worldH)
-            GamePhase.WARP_IN -> renderWarpBanner(shapes, batch, font, layout, hud, leftX, bottomY, worldW, worldH)
+            GamePhase.TITLE -> renderTitleScreen(shapes, batch, font, layout, engine, leftX, bottomY, worldW, worldH, safeLeftX, safeWorldW)
+            GamePhase.QUICK_SELECT -> renderQuickSelect(shapes, batch, font, layout, sprites, engine, leftX, bottomY, worldW, worldH, safeLeftX, safeWorldW)
+            GamePhase.SQUAD_DRAFT -> renderSquadDraft(shapes, batch, font, layout, sprites, engine, leftX, bottomY, worldW, worldH, safeLeftX, safeWorldW)
+            GamePhase.GAUNTLET_SELECT -> renderGauntletSelect(shapes, batch, font, layout, sprites, engine, leftX, bottomY, worldW, worldH, safeLeftX, safeWorldW)
+            GamePhase.PAUSED -> renderPauseModal(shapes, batch, font, layout, leftX, bottomY, worldW, worldH, safeLeftX, safeWorldW)
+            GamePhase.SHIP_DEPLOY -> renderShipDeployModal(shapes, batch, font, layout, sprites, engine, leftX, bottomY, worldW, worldH, safeLeftX, safeWorldW)
+            GamePhase.MATCH_OVER -> renderMatchOverModal(shapes, batch, font, layout, engine, hud, leftX, bottomY, worldW, worldH, safeLeftX, safeWorldW)
+            GamePhase.WARP_IN -> renderWarpBanner(shapes, batch, font, layout, hud, safeLeftX, bottomY, safeWorldW, worldH)
             else -> Unit
         }
     }
@@ -233,16 +304,21 @@ class OrbitHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeInsets: SafeAreaInsets,
     ) {
+        val safeTop = safeInsets.top.coerceAtLeast(0f)
         val barH = OrbitUiLayout.HUD_BAR_HEIGHT
-        val barY = bottomY + worldH - barH
-        val cx = leftX + worldW * 0.5f
+        val barY = bottomY + worldH - barH - safeTop
 
         OrbitUiLayout.layoutTopHudBar(
             leftX, bottomY, worldW, worldH,
             pauseBtn, clockPillRect, p1BarRect, p2BarRect,
+            safeLeft = safeInsets.left,
+            safeRight = safeInsets.right,
+            safeTop = safeTop,
         )
 
+        val cx = clockPillRect.centerX
         val p1BarW = p1BarRect.w
         val p1BarX = p1BarRect.x
         val p2BarW = p2BarRect.w
@@ -251,7 +327,7 @@ class OrbitHudAndModals(
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         shapes.color = GameUiPalette.SURFACE_HUD
-        shapes.rect(leftX, barY, worldW, barH)
+        shapes.rect(leftX, barY, worldW, barH + safeTop)
         shapes.color = GameUiPalette.BORDER_SUBTLE
         shapes.rect(leftX, barY, worldW, 1.5f)
 
@@ -314,19 +390,42 @@ class OrbitHudAndModals(
         shapes.end()
 
         batch.begin()
-        val p1Spec = ShipCatalog.specOf(hud.p1Ship)
-        val p2Spec = ShipCatalog.specOf(hud.p2Ship)
-        val p1Label = if (hud.p1Snares > 0) "${p1Spec.shortName} [S${hud.p1Snares}]" else p1Spec.shortName
-        val p2Label = if (hud.p2Snares > 0) "[S${hud.p2Snares}] ${p2Spec.shortName}" else p2Spec.shortName
+        if (hud.p1Ship != cachedP1Ship || hud.p1Snares != cachedP1Snares) {
+            cachedP1Ship = hud.p1Ship
+            cachedP1Snares = hud.p1Snares
+            val shortName = ShipCatalog.specOf(hud.p1Ship).shortName
+            cachedP1Label = if (hud.p1Snares > 0) "$shortName [S${hud.p1Snares}]" else shortName
+        }
+        if (hud.p2Ship != cachedP2Ship || hud.p2Snares != cachedP2Snares) {
+            cachedP2Ship = hud.p2Ship
+            cachedP2Snares = hud.p2Snares
+            val shortName = ShipCatalog.specOf(hud.p2Ship).shortName
+            cachedP2Label = if (hud.p2Snares > 0) "[S${hud.p2Snares}] $shortName" else shortName
+        }
+        if (hud.p1Crew != cachedP1Crew || hud.p1MaxCrew != cachedP1MaxCrew) {
+            cachedP1Crew = hud.p1Crew
+            cachedP1MaxCrew = hud.p1MaxCrew
+            cachedP1CrewStr = "${hud.p1Crew}/${hud.p1MaxCrew}"
+        }
+        if (hud.p2Crew != cachedP2Crew || hud.p2MaxCrew != cachedP2MaxCrew) {
+            cachedP2Crew = hud.p2Crew
+            cachedP2MaxCrew = hud.p2MaxCrew
+            cachedP2CrewStr = "${hud.p2Crew}/${hud.p2MaxCrew}"
+        }
 
-        GameUiPrimitives.drawLeftText(batch, font, layout, p1Label, p1BarX, barY + 40f, OrbitTypography.HUD_SHIP_NAME, GameUiPalette.ACCENT_P1)
-        GameUiPrimitives.drawRightText(batch, font, layout, "${hud.p1Crew}/${hud.p1MaxCrew}", p1BarX + p1BarW, barY + 40f, OrbitTypography.HUD_CREW_AND_BOUT, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, cachedP1Label, p1BarX, barY + 40f, OrbitTypography.HUD_SHIP_NAME, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawRightText(batch, font, layout, cachedP1CrewStr, p1BarX + p1BarW, barY + 40f, OrbitTypography.HUD_CREW_AND_BOUT, GameUiPalette.TEXT_PRIMARY)
 
-        GameUiPrimitives.drawRightText(batch, font, layout, p2Label, p2BarX + p2BarW, barY + 40f, OrbitTypography.HUD_SHIP_NAME, GameUiPalette.ACCENT_P2)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "${hud.p2Crew}/${hud.p2MaxCrew}", p2BarX, barY + 40f, OrbitTypography.HUD_CREW_AND_BOUT, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawRightText(batch, font, layout, cachedP2Label, p2BarX + p2BarW, barY + 40f, OrbitTypography.HUD_SHIP_NAME, GameUiPalette.ACCENT_P2)
+        GameUiPrimitives.drawLeftText(batch, font, layout, cachedP2CrewStr, p2BarX, barY + 40f, OrbitTypography.HUD_CREW_AND_BOUT, GameUiPalette.TEXT_PRIMARY)
 
         if (hud.mode == GameMode.ARCADE_GAUNTLET) {
-            GameUiPrimitives.drawLeftText(batch, font, layout, "BOUT ${hud.gauntletBout}/${hud.gauntletTotalBouts}", p1BarX + p1BarW + 10f, barY + 26f, OrbitTypography.HUD_CREW_AND_BOUT, GameUiPalette.ACCENT_P2)
+            if (hud.gauntletBout != cachedBout || hud.gauntletTotalBouts != cachedBoutTotal) {
+                cachedBout = hud.gauntletBout
+                cachedBoutTotal = hud.gauntletTotalBouts
+                cachedBoutStr = "BOUT ${hud.gauntletBout}/${hud.gauntletTotalBouts}"
+            }
+            GameUiPrimitives.drawLeftText(batch, font, layout, cachedBoutStr, p1BarX + p1BarW + 10f, barY + 26f, OrbitTypography.HUD_CREW_AND_BOUT, GameUiPalette.ACCENT_P2)
         }
 
         val clockStr = formatClock(hud.roundClockSec)
@@ -359,8 +458,12 @@ class OrbitHudAndModals(
         GameUiPrimitives.drawRoundedRectFilled(shapes, bannerRect.x, bannerRect.y, bannerRect.w, bannerRect.h, 14f, GameUiPalette.SURFACE_HUD)
         shapes.end()
         batch.begin()
-        val vs = "${ShipCatalog.specOf(hud.p1Ship).shortName}  VS  ${ShipCatalog.specOf(hud.p2Ship).shortName}"
-        GameUiPrimitives.drawCenteredText(batch, font, layout, vs, bannerRect.centerX, bannerRect.centerY + 10f, OrbitTypography.WARP_VS, GameUiPalette.TEXT_PRIMARY)
+        if (hud.p1Ship != cachedWarpP1 || hud.p2Ship != cachedWarpP2) {
+            cachedWarpP1 = hud.p1Ship
+            cachedWarpP2 = hud.p2Ship
+            cachedWarpVsStr = "${ShipCatalog.specOf(hud.p1Ship).shortName}  VS  ${ShipCatalog.specOf(hud.p2Ship).shortName}"
+        }
+        GameUiPrimitives.drawCenteredText(batch, font, layout, cachedWarpVsStr, bannerRect.centerX, bannerRect.centerY + 10f, OrbitTypography.WARP_VS, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "WARP-IN ENGAGED", bannerRect.centerX, bannerRect.centerY - 14f, OrbitTypography.WARP_SUBTITLE, GameUiPalette.ACCENT_P1)
         batch.end()
     }
@@ -375,9 +478,11 @@ class OrbitHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeLeftX: Float,
+        safeWorldW: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
-        OrbitUiLayout.layoutTitleScreen(leftX, bottomY, worldW, worldH, cardRect, btn1, btn2, btn3, btn4, btn5)
+        OrbitUiLayout.layoutTitleScreen(safeLeftX, bottomY, safeWorldW, worldH, cardRect, btn1, btn2, btn3, btn4, btn5)
+        val cx = cardRect.centerX
 
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
 
@@ -398,8 +503,8 @@ class OrbitHudAndModals(
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "ORBIT DUEL", cx, cardRect.y + 408f, OrbitTypography.TITLE_HEADLINE, GameUiPalette.ACCENT_P1)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "16-BIT GRAVITY-WELL ARENA COMBAT", cx, cardRect.y + 362f, OrbitTypography.BODY_PRIMARY, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "ORBIT DUEL", cx, cardRect.y + OrbitUiLayout.TITLE_HEADLINE_Y, OrbitTypography.TITLE_HEADLINE, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "16-BIT GRAVITY-WELL ARENA COMBAT", cx, cardRect.y + OrbitUiLayout.TITLE_SUBTITLE_Y, OrbitTypography.BODY_PRIMARY, GameUiPalette.TEXT_SECONDARY)
 
         GameUiPrimitives.drawCenteredText(batch, font, layout, "QUICK DUEL (1V1)", cx, btn1.centerY, OrbitTypography.TITLE_PRIMARY_CTA, GameUiPalette.DARK_ON_ACCENT)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "SQUAD CLASH (3V3)", cx, btn2.centerY, OrbitTypography.TITLE_SECONDARY_CTA, GameUiPalette.TEXT_PRIMARY)
@@ -408,9 +513,16 @@ class OrbitHudAndModals(
         GameUiPrimitives.drawLeftText(batch, font, layout, "SETTINGS", setLeft + titleIconSize + titleIconGap, btn5.centerY, OrbitTypography.COMPACT_CTA, GameUiPalette.TEXT_PRIMARY)
 
         val rec = engine.records
-        val stars = ShipId.entries.count { rec.hasGauntletStar(it) }
-        val statsLine = "DUELS ${rec.duelWins}W-${rec.duelLosses}L  |  SQUADS ${rec.squadWins}W  |  STARS $stars/6"
-        GameUiPrimitives.drawCenteredText(batch, font, layout, statsLine, cx, cardRect.y + 38f, OrbitTypography.BODY_COMPACT, GameUiPalette.TEXT_SECONDARY)
+        if (rec !== cachedTitleRecords) {
+            cachedTitleRecords = rec
+            var stars = 0
+            val ships = ShipCatalog.ALL_SHIPS
+            for (i in 0 until ships.size) {
+                if (rec.hasGauntletStar(ships[i].id)) stars++
+            }
+            cachedTitleStatsStr = "DUELS ${rec.duelWins}W-${rec.duelLosses}L  |  SQUADS ${rec.squadWins}W  |  STARS $stars/6"
+        }
+        GameUiPrimitives.drawCenteredText(batch, font, layout, cachedTitleStatsStr, cx, cardRect.y + OrbitUiLayout.TITLE_STATS_Y, OrbitTypography.BODY_COMPACT, GameUiPalette.TEXT_SECONDARY)
         batch.end()
     }
 
@@ -425,12 +537,14 @@ class OrbitHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeLeftX: Float,
+        safeWorldW: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
         OrbitUiLayout.layoutQuickSelect(
-            leftX, bottomY, worldW, worldH,
+            safeLeftX, bottomY, safeWorldW, worldH,
             cardRect, btnBack, btnExtra1, btnExtra2, btnSecondary, btnPrimary, shipCells,
         )
+        val cx = cardRect.centerX
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
 
         GameUiPrimitives.enableAlphaBlend()
@@ -458,12 +572,26 @@ class OrbitHudAndModals(
         batch.begin()
         val editLabel = if (quickEditingCpu) "PICK: CPU (P2)" else "PICK: YOU (P1)"
         GameUiPrimitives.drawCenteredText(batch, font, layout, editLabel, btnExtra1.centerX, btnExtra1.centerY, OrbitTypography.QUICK_PICK_BTN, if (quickEditingCpu) GameUiPalette.ACCENT_P2 else GameUiPalette.ACCENT_P1)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "AI: ${engine.settings.selectedDifficulty.name}", btnSecondary.centerX, btnSecondary.centerY, OrbitTypography.SECONDARY_BTN, GameUiPalette.TEXT_PRIMARY)
+        val diff = engine.settings.selectedDifficulty
+        if (diff != cachedQuickDiff) {
+            cachedQuickDiff = diff
+            cachedQuickAiStr = "AI: ${diff.name}"
+        }
+        GameUiPrimitives.drawCenteredText(batch, font, layout, cachedQuickAiStr, btnSecondary.centerX, btnSecondary.centerY, OrbitTypography.SECONDARY_BTN, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "FIGHT!", btnPrimary.centerX, btnPrimary.centerY, OrbitTypography.ACTION_CTA, GameUiPalette.DARK_ON_ACCENT)
 
-        val p1Str = if (engine.quickP1Random) "RANDOM" else ShipCatalog.specOf(engine.quickP1Ship).shortName
-        val p2Str = if (engine.quickP2Random) "RANDOM" else ShipCatalog.specOf(engine.quickP2Ship).shortName
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "QUICK DUEL:  P1 $p1Str   VS   CPU $p2Str", cx, cardRect.y + cardRect.h - 86f, OrbitTypography.COMPACT_CTA, GameUiPalette.TEXT_PRIMARY)
+        if (engine.quickP1Ship != cachedQuickP1 || engine.quickP2Ship != cachedQuickP2 ||
+            engine.quickP1Random != cachedQuickP1Rnd || engine.quickP2Random != cachedQuickP2Rnd
+        ) {
+            cachedQuickP1 = engine.quickP1Ship
+            cachedQuickP2 = engine.quickP2Ship
+            cachedQuickP1Rnd = engine.quickP1Random
+            cachedQuickP2Rnd = engine.quickP2Random
+            val p1Str = if (engine.quickP1Random) "RANDOM" else ShipCatalog.specOf(engine.quickP1Ship).shortName
+            val p2Str = if (engine.quickP2Random) "RANDOM" else ShipCatalog.specOf(engine.quickP2Ship).shortName
+            cachedQuickHeaderStr = "QUICK DUEL:  P1 $p1Str   VS   CPU $p2Str"
+        }
+        GameUiPrimitives.drawCenteredText(batch, font, layout, cachedQuickHeaderStr, cx, cardRect.y + cardRect.h - 86f, OrbitTypography.COMPACT_CTA, GameUiPalette.TEXT_PRIMARY)
 
         renderShipGridCardsContent(batch, font, layout, sprites, engine)
         batch.end()
@@ -480,9 +608,11 @@ class OrbitHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeLeftX: Float,
+        safeWorldW: Float,
     ) {
         OrbitUiLayout.layoutSquadDraft(
-            leftX, bottomY, worldW, worldH,
+            safeLeftX, bottomY, safeWorldW, worldH,
             cardRect, btnBack, btnPrimary, draftSlotBtns, presetBtns, budgetBarRect, shipCells,
         )
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P2)
@@ -538,25 +668,29 @@ class OrbitHudAndModals(
         )
 
         for (i in 0 until 3) {
-            val sp = ShipCatalog.specOf(engine.draftSquad[i])
+            val shipId = engine.draftSquad[i]
+            if (shipId != cachedDraftSlotShips[i]) {
+                cachedDraftSlotShips[i] = shipId
+                val sp = ShipCatalog.specOf(shipId)
+                cachedDraftSlotStrs[i] = "${i + 1}: ${sp.shortName} (${sp.pointCost})"
+            }
             val r = draftSlotBtns[i]
             GameUiPrimitives.drawCenteredText(
-                batch, font, layout, "${i + 1}: ${sp.shortName} (${sp.pointCost})",
+                batch, font, layout, cachedDraftSlotStrs[i],
                 r.centerX, r.centerY, OrbitTypography.DRAFT_SLOT_LABEL,
                 if (i == draftEditingSlot) GameUiPalette.ACCENT_P1 else GameUiPalette.TEXT_PRIMARY,
             )
         }
 
         for (i in 0 until 4) {
-            val pr = ShipCatalog.SQUAD_PRESETS[i]
             val r = presetBtns[i]
             GameUiPrimitives.drawCenteredText(
-                batch, font, layout, pr.name.uppercase(),
+                batch, font, layout, presetUpperNames[i],
                 r.centerX, r.centerY + OrbitUiLayout.DRAFT_PRESET_LINE_OFFSET,
                 OrbitTypography.DRAFT_PRESET_NAME, GameUiPalette.TEXT_PRIMARY,
             )
             GameUiPrimitives.drawCenteredText(
-                batch, font, layout, "${pr.totalPoints} PTS",
+                batch, font, layout, presetPointsLabels[i],
                 r.centerX, r.centerY - OrbitUiLayout.DRAFT_PRESET_LINE_OFFSET,
                 OrbitTypography.DRAFT_PRESET_POINTS, GameUiPalette.TEXT_SECONDARY,
             )
@@ -566,8 +700,12 @@ class OrbitHudAndModals(
             rndPairLeft + diceSize + diceGap, rndR.centerY, OrbitTypography.DRAFT_RANDOM_LABEL, GameUiPalette.ACCENT_P2,
         )
 
+        if (totalPts != cachedDraftBudgetPts) {
+            cachedDraftBudgetPts = totalPts
+            cachedDraftBudgetStr = "BUDGET: $totalPts / ${ShipCatalog.SQUAD_BUDGET} PTS"
+        }
         GameUiPrimitives.drawRightText(
-            batch, font, layout, "BUDGET: $totalPts / ${ShipCatalog.SQUAD_BUDGET} PTS",
+            batch, font, layout, cachedDraftBudgetStr,
             cardRect.right - OrbitUiLayout.DRAFT_CARD_PAD, budgetBarRect.centerY, OrbitTypography.DRAFT_BUDGET_LABEL,
             if (valid) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.ACCENT_DANGER,
         )
@@ -587,9 +725,11 @@ class OrbitHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeLeftX: Float,
+        safeWorldW: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
-        OrbitUiLayout.layoutGauntletSelect(leftX, bottomY, worldW, worldH, cardRect, btnBack, btnPrimary, shipCells)
+        OrbitUiLayout.layoutGauntletSelect(safeLeftX, bottomY, safeWorldW, worldH, cardRect, btnBack, btnPrimary, shipCells)
+        val cx = cardRect.centerX
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_SUCCESS)
 
         GameUiPrimitives.enableAlphaBlend()
@@ -605,8 +745,14 @@ class OrbitHudAndModals(
         GameUiPrimitives.drawCenteredText(batch, font, layout, "ARCADE GAUNTLET (6 BOUTS)", cardRect.x + 303f, cardRect.y + cardRect.h - 36f, OrbitTypography.GAUNTLET_TITLE, GameUiPalette.ACCENT_SUCCESS)
 
         val bestMs = engine.records.bestGauntletTimeMs
-        val bestStr = if (bestMs > 0L) formatClock(bestMs / 1000f) else "--:--"
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "CADET -> VETERAN -> ACE   |   BEST CLEAR: $bestStr   |   STREAK: ${engine.records.bestGauntletStreak}", cx, cardRect.y + cardRect.h - 86f, OrbitTypography.BODY_COMPACT, GameUiPalette.TEXT_SECONDARY)
+        val streak = engine.records.bestGauntletStreak
+        if (bestMs != cachedGauntletBestMs || streak != cachedGauntletStreak) {
+            cachedGauntletBestMs = bestMs
+            cachedGauntletStreak = streak
+            val bestStr = if (bestMs > 0L) formatClock(bestMs / 1000f) else "--:--"
+            cachedGauntletSubStr = "CADET -> VETERAN -> ACE   |   BEST CLEAR: $bestStr   |   STREAK: $streak"
+        }
+        GameUiPrimitives.drawCenteredText(batch, font, layout, cachedGauntletSubStr, cx, cardRect.y + cardRect.h - 86f, OrbitTypography.BODY_COMPACT, GameUiPalette.TEXT_SECONDARY)
 
         renderShipGridCardsContent(batch, font, layout, sprites, engine)
         batch.end()
@@ -619,7 +765,7 @@ class OrbitHudAndModals(
             val isSel = spec.id == selectedId
             GameUiPrimitives.drawButtonFilled(
                 shapes, r,
-                if (isSel) Color(0.11f, 0.19f, 0.34f, 1f) else GameUiPalette.SURFACE_ELEVATED,
+                if (isSel) GameUiPalette.SURFACE_SELECTED else GameUiPalette.SURFACE_ELEVATED,
                 if (isSel) GameUiPalette.ACCENT_P1 else GameUiPalette.BORDER_SUBTLE,
                 12f,
             )
@@ -663,12 +809,12 @@ class OrbitHudAndModals(
             val sprW = sprH * (tex.width.toFloat() / tex.height.toFloat().coerceAtLeast(1f))
             batch.draw(tex, r.x + 10f, r.y + r.h - 84f, min(64f, sprW), sprH)
 
-            val titleSuffix = if (engine.records.hasGauntletStar(spec.id)) " *" else ""
-            GameUiPrimitives.drawLeftText(batch, font, layout, "${spec.shortName}$titleSuffix", r.x + 10f, r.y + r.h - 18f, OrbitTypography.SHIP_CARD_NAME, GameUiPalette.TEXT_PRIMARY)
-            GameUiPrimitives.drawRightText(batch, font, layout, "${spec.pointCost}P", r.x + r.w - 28f, r.y + r.h - 18f, OrbitTypography.SHIP_CARD_COST, GameUiPalette.ACCENT_P2)
+            val nameStr = if (engine.records.hasGauntletStar(spec.id)) shipStarNames[i] else spec.shortName
+            GameUiPrimitives.drawLeftText(batch, font, layout, nameStr, r.x + 10f, r.y + r.h - 18f, OrbitTypography.SHIP_CARD_NAME, GameUiPalette.TEXT_PRIMARY)
+            GameUiPrimitives.drawRightText(batch, font, layout, shipCostLabels[i], r.x + r.w - 28f, r.y + r.h - 18f, OrbitTypography.SHIP_CARD_COST, GameUiPalette.ACCENT_P2)
 
-            GameUiPrimitives.drawLeftText(batch, font, layout, "P: ${spec.primaryName}", r.x + 10f, r.y + 42f, OrbitTypography.SHIP_CARD_WEAPON, GameUiPalette.ACCENT_P1)
-            GameUiPrimitives.drawLeftText(batch, font, layout, "S: ${spec.specialName}", r.x + 10f, r.y + 20f, OrbitTypography.SHIP_CARD_WEAPON, GameUiPalette.TEXT_SECONDARY)
+            GameUiPrimitives.drawLeftText(batch, font, layout, shipPrimaryLabels[i], r.x + 10f, r.y + 42f, OrbitTypography.SHIP_CARD_WEAPON, GameUiPalette.ACCENT_P1)
+            GameUiPrimitives.drawLeftText(batch, font, layout, shipSpecialLabels[i], r.x + 10f, r.y + 20f, OrbitTypography.SHIP_CARD_WEAPON, GameUiPalette.TEXT_SECONDARY)
         }
     }
 
@@ -683,9 +829,11 @@ class OrbitHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeLeftX: Float,
+        safeWorldW: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
-        OrbitUiLayout.layoutShipDeploy(leftX, bottomY, worldW, worldH, cardRect, draftSlotBtns)
+        OrbitUiLayout.layoutShipDeploy(safeLeftX, bottomY, safeWorldW, worldH, cardRect, draftSlotBtns)
+        val cx = cardRect.centerX
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
 
         GameUiPrimitives.enableAlphaBlend()
@@ -703,9 +851,15 @@ class OrbitHudAndModals(
         shapes.end()
 
         batch.begin()
-        val enemySpec = ShipCatalog.specOf(engine.matchFlow.activeP2Slot().shipId)
+        val enemySlot = engine.matchFlow.activeP2Slot()
+        if (enemySlot.shipId != cachedDeployShip || enemySlot.crewRemaining != cachedDeployCrew) {
+            cachedDeployShip = enemySlot.shipId
+            cachedDeployCrew = enemySlot.crewRemaining
+            val enemySpec = ShipCatalog.specOf(enemySlot.shipId)
+            cachedDeployEnemyStr = "CPU REMAINING: ${enemySpec.displayName.uppercase()} (${enemySlot.crewRemaining} CREW)"
+        }
         GameUiPrimitives.drawCenteredText(batch, font, layout, "DEPLOY NEXT SHIP", cx, cardRect.y + cardRect.h - 32f, OrbitTypography.MODAL_TITLE, GameUiPalette.ACCENT_P1)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "CPU REMAINING: ${enemySpec.displayName.uppercase()} (${engine.matchFlow.activeP2Slot().crewRemaining} CREW)", cx, cardRect.y + cardRect.h - 62f, OrbitTypography.BODY_SECONDARY, GameUiPalette.ACCENT_P2)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, cachedDeployEnemyStr, cx, cardRect.y + cardRect.h - 62f, OrbitTypography.BODY_SECONDARY, GameUiPalette.ACCENT_P2)
 
         for (i in 0 until engine.matchFlow.p1Fleet.size) {
             val slot = engine.matchFlow.p1Fleet[i]
@@ -732,9 +886,11 @@ class OrbitHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeLeftX: Float,
+        safeWorldW: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
-        OrbitUiLayout.layoutPauseModal(leftX, bottomY, worldW, worldH, cardRect, btn1, btn2, btn3, btn4)
+        OrbitUiLayout.layoutPauseModal(safeLeftX, bottomY, safeWorldW, worldH, cardRect, btn1, btn2, btn3, btn4)
+        val cx = cardRect.centerX
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
 
         val iconSize = 18f
@@ -755,7 +911,7 @@ class OrbitHudAndModals(
         shapes.end()
 
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "PAUSED", cx, cardRect.y + 306f, OrbitTypography.PAUSE_TITLE, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "PAUSED", cx, cardRect.y + OrbitUiLayout.PAUSE_TITLE_Y, OrbitTypography.PAUSE_TITLE, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "RESUME", cx, btn1.centerY, OrbitTypography.MODAL_PRIMARY_CTA, GameUiPalette.DARK_ON_ACCENT)
         GameUiPrimitives.drawLeftText(batch, font, layout, "RESTART MATCH", rstLeft + iconSize + iconGap, btn2.centerY, OrbitTypography.ACTION_CTA, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawLeftText(batch, font, layout, "SETTINGS", setLeft + iconSize + iconGap, btn3.centerY, OrbitTypography.ACTION_CTA, GameUiPalette.TEXT_PRIMARY)
@@ -774,11 +930,13 @@ class OrbitHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeLeftX: Float,
+        safeWorldW: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
         val p1Won = hud.winnerSlot == 0
         val isQuick = hud.mode == GameMode.QUICK_DUEL
-        OrbitUiLayout.layoutMatchOverModal(leftX, bottomY, worldW, worldH, isQuick, cardRect, btn1, btn2, btn3)
+        OrbitUiLayout.layoutMatchOverModal(safeLeftX, bottomY, safeWorldW, worldH, isQuick, cardRect, btn1, btn2, btn3)
+        val cx = cardRect.centerX
         GameUiPrimitives.drawModalBackdropAndCard(
             shapes, leftX, bottomY, worldW, worldH, cardRect,
             if (p1Won) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.ACCENT_DANGER,
@@ -798,15 +956,30 @@ class OrbitHudAndModals(
 
         batch.begin()
         val headline = if (p1Won) "VICTORY!" else "DEFEAT"
-        GameUiPrimitives.drawCenteredText(batch, font, layout, headline, cx, cardRect.y + 306f, OrbitTypography.MATCH_OVER_HEADLINE, if (p1Won) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.ACCENT_DANGER)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, headline, cx, cardRect.y + OrbitUiLayout.MATCH_OVER_HEADLINE_Y, OrbitTypography.MATCH_OVER_HEADLINE, if (p1Won) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.ACCENT_DANGER)
 
-        val summary = when (hud.mode) {
-            GameMode.QUICK_DUEL -> "ROUND TIME ${formatClock(hud.roundClockSec)}  |  WINS: ${engine.records.duelWins}"
-            GameMode.SQUAD_CLASH -> "3V3 SQUAD CLASH  |  SQUAD WINS: ${engine.records.squadWins}"
-            GameMode.ARCADE_GAUNTLET -> if (p1Won) "GAUNTLET CLEARED! GOLD STAR UNLOCKED" else "REACHED BOUT ${hud.gauntletBout}/6"
+        val clockInt = hud.roundClockSec.toInt().coerceAtLeast(0)
+        val winsCount = if (hud.mode == GameMode.SQUAD_CLASH) engine.records.squadWins else engine.records.duelWins
+        if (hud.mode != cachedMatchMode || p1Won != cachedMatchWon || clockInt != cachedMatchClockSec ||
+            hud.gauntletBout != cachedMatchBout || winsCount != cachedMatchWins
+        ) {
+            cachedMatchMode = hud.mode
+            cachedMatchWon = p1Won
+            cachedMatchClockSec = clockInt
+            cachedMatchBout = hud.gauntletBout
+            cachedMatchWins = winsCount
+            cachedMatchSummaryStr = when (hud.mode) {
+                GameMode.QUICK_DUEL -> "ROUND TIME ${formatClock(hud.roundClockSec)}  |  WINS: ${engine.records.duelWins}"
+                GameMode.SQUAD_CLASH -> "3V3 SQUAD CLASH  |  SQUAD WINS: ${engine.records.squadWins}"
+                GameMode.ARCADE_GAUNTLET -> if (p1Won) "GAUNTLET CLEARED! GOLD STAR UNLOCKED" else "REACHED BOUT ${hud.gauntletBout}/6"
+            }
         }
-        GameUiPrimitives.drawCenteredText(batch, font, layout, summary, cx, cardRect.y + 252f, OrbitTypography.BODY_SECONDARY, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "DIFFICULTY: ${hud.difficulty.name}", cx, cardRect.y + 226f, OrbitTypography.CAPTION, GameUiPalette.TEXT_SECONDARY)
+        if (hud.difficulty != cachedMatchDiff) {
+            cachedMatchDiff = hud.difficulty
+            cachedMatchDiffStr = "DIFFICULTY: ${hud.difficulty.name}"
+        }
+        GameUiPrimitives.drawCenteredText(batch, font, layout, cachedMatchSummaryStr, cx, cardRect.y + OrbitUiLayout.MATCH_OVER_SUMMARY_Y, OrbitTypography.BODY_SECONDARY, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, cachedMatchDiffStr, cx, cardRect.y + OrbitUiLayout.MATCH_OVER_DIFF_Y, OrbitTypography.CAPTION, GameUiPalette.TEXT_SECONDARY)
 
         GameUiPrimitives.drawCenteredText(batch, font, layout, "REMATCH", cx, btn1.centerY, OrbitTypography.MODAL_PRIMARY_CTA, GameUiPalette.DARK_ON_ACCENT)
         if (isQuick) {
@@ -825,9 +998,11 @@ class OrbitHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeLeftX: Float,
+        safeWorldW: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
-        OrbitUiLayout.layoutHowToPlayModal(leftX, bottomY, worldW, worldH, cardRect, btnBack, headerCloseBtn)
+        OrbitUiLayout.layoutHowToPlayModal(safeLeftX, bottomY, safeWorldW, worldH, cardRect, btnBack, headerCloseBtn)
+        val cx = cardRect.centerX
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
 
         GameUiPrimitives.enableAlphaBlend()
@@ -839,21 +1014,9 @@ class OrbitHudAndModals(
 
         batch.begin()
         GameUiPrimitives.drawCenteredText(batch, font, layout, "HOW TO PLAY ORBIT DUEL", cx, cardRect.y + 394f, OrbitTypography.MODAL_TITLE, GameUiPalette.ACCENT_P1)
-        val lines = listOf(
-            "1. CONTROLS: Tilt left stick to steer & thrust. Release to drift.",
-            "   Tap Crosshair (Cyan) for Primary, Starburst (Amber) for Special.",
-            "   Switch to Classic Buttons anytime in Settings.",
-            "2. GRAVITY WHIP: Skim the central planet's dashed orbital ring",
-            "   and release thrust to slingshot past your engine speed cap!",
-            "   Avoid slamming the planet core (-2 Crew; blocked by Aegis Shield).",
-            "3. SHARED ENERGY & CREW: Every shot drains energy that recharges",
-            "   continuously. Reduce enemy Crew to 0 to win the round.",
-            "4. ANTI-STALL SURGE: At 90s Gravity Surge pulls ships inward and",
-            "   boosts regen (+35%). At 135s Overload adds +50% weapon damage.",
-        )
         var ly = cardRect.y + 344f
-        for (line in lines) {
-            GameUiPrimitives.drawLeftText(batch, font, layout, line, cardRect.x + 26f, ly, OrbitTypography.BODY_COMPACT, GameUiPalette.TEXT_PRIMARY)
+        for (i in 0 until HOW_TO_PLAY_LINES.size) {
+            GameUiPrimitives.drawLeftText(batch, font, layout, HOW_TO_PLAY_LINES[i], cardRect.x + 26f, ly, OrbitTypography.BODY_COMPACT, GameUiPalette.TEXT_PRIMARY)
             ly -= 26f
         }
         GameUiPrimitives.drawCenteredText(batch, font, layout, "GOT IT", cx, btnBack.centerY, OrbitTypography.HOW_TO_PLAY_CTA, GameUiPalette.DARK_ON_ACCENT)
@@ -870,8 +1033,11 @@ class OrbitHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeLeftX: Float,
+        safeWorldW: Float,
+        systemReducedMotion: Boolean,
     ) {
-        OrbitUiLayout.layoutSettingsModal(leftX, bottomY, worldW, worldH, cardRect, btnBack, settingBtns)
+        OrbitUiLayout.layoutSettingsModal(safeLeftX, bottomY, safeWorldW, worldH, cardRect, btnBack, settingBtns)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
 
         val leftColX = settingBtns[0].x
@@ -923,10 +1089,10 @@ class OrbitHudAndModals(
         batch.begin()
         GameUiPrimitives.drawLeftText(batch, font, layout, "SETTINGS", cardRect.x + 22f, cardRect.y + cardRect.h - 34f, OrbitTypography.SETTINGS_TITLE, GameUiPalette.TEXT_PRIMARY)
 
-        GameUiPrimitives.drawLeftText(batch, font, layout, "AUDIO & FEEDBACK", leftColX, cardRect.y + 388f, OrbitTypography.CAPTION, GameUiPalette.ACCENT_P1)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "CONTROLS & GAMEPLAY", rightColX, cardRect.y + 388f, OrbitTypography.CAPTION, GameUiPalette.ACCENT_P1)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "ACCESSIBILITY", rightColX, cardRect.y + 220f, OrbitTypography.CAPTION, GameUiPalette.ACCENT_P1)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "DATA & ABOUT", leftColX, cardRect.y + 160f, OrbitTypography.CAPTION, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "AUDIO & FEEDBACK", leftColX, cardRect.y + OrbitUiLayout.SETTINGS_HDR_TOP_Y, OrbitTypography.CAPTION, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "CONTROLS & GAMEPLAY", rightColX, cardRect.y + OrbitUiLayout.SETTINGS_HDR_TOP_Y, OrbitTypography.CAPTION, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "ACCESSIBILITY", rightColX, cardRect.y + OrbitUiLayout.SETTINGS_HDR_A11Y_Y, OrbitTypography.CAPTION, GameUiPalette.ACCENT_P1)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "DATA & ABOUT", leftColX, cardRect.y + OrbitUiLayout.SETTINGS_HDR_DATA_Y, OrbitTypography.CAPTION, GameUiPalette.ACCENT_P1)
 
         val iconTextLeft = OrbitUiLayout.SETTINGS_ICON_TEXT_LEFT
         drawSettingRowText(batch, font, layout, settingBtns[0], "Sound Effects", if (s.soundEnabled) "ON" else "OFF", s.soundEnabled, leftInset = iconTextLeft)
@@ -934,7 +1100,7 @@ class OrbitHudAndModals(
         drawSettingRowText(batch, font, layout, settingBtns[2], "Haptics", if (s.hapticsEnabled) "ON" else "OFF", s.hapticsEnabled, leftInset = iconTextLeft)
         drawSettingRowText(batch, font, layout, settingBtns[3], "Controls", if (s.controlScheme == ControlScheme.TWIN_THUMB) "TWIN-THUMB" else "CLASSIC", true)
         drawSettingRowText(batch, font, layout, settingBtns[4], "Default AI", s.selectedDifficulty.name, true)
-        val effReduced = s.reducedMotion || buildInfo.systemReducedMotionProvider()
+        val effReduced = s.reducedMotion || systemReducedMotion
         drawSettingRowText(batch, font, layout, settingBtns[5], "Reduced Motion", if (effReduced) "ON" else "OFF", effReduced)
         drawSettingRowText(batch, font, layout, settingBtns[6], "Faction Rings", if (s.highContrastRings) "ON" else "OFF", s.highContrastRings)
 
@@ -975,9 +1141,11 @@ class OrbitHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeLeftX: Float,
+        safeWorldW: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
-        OrbitUiLayout.layoutResetConfirmModal(leftX, bottomY, worldW, worldH, cardRect, btn1, btn2)
+        OrbitUiLayout.layoutResetConfirmModal(safeLeftX, bottomY, safeWorldW, worldH, cardRect, btn1, btn2)
+        val cx = cardRect.centerX
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_DANGER)
 
         GameUiPrimitives.enableAlphaBlend()
@@ -1004,9 +1172,11 @@ class OrbitHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeLeftX: Float,
+        safeWorldW: Float,
     ) {
-        val cx = leftX + worldW * 0.5f
-        OrbitUiLayout.layoutAboutModal(leftX, bottomY, worldW, worldH, cardRect, trustPillRect, btn1, btn2, btn3, headerCloseBtn)
+        OrbitUiLayout.layoutAboutModal(safeLeftX, bottomY, safeWorldW, worldH, cardRect, trustPillRect, btn1, btn2, btn3, headerCloseBtn)
+        val cx = cardRect.centerX
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_P1)
 
         GameUiPrimitives.enableAlphaBlend()
@@ -1026,7 +1196,7 @@ class OrbitHudAndModals(
         batch.draw(logo, cx - lw * 0.5f, cardRect.y + 362f, lw, lh)
 
         GameUiPrimitives.drawCenteredText(batch, font, layout, "ORBIT DUEL", cx, cardRect.y + 330f, OrbitTypography.ABOUT_TITLE, GameUiPalette.ACCENT_P1)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "VERSION ${buildInfo.versionName} (${buildInfo.versionCode})", cx, cardRect.y + 296f, OrbitTypography.BODY_PRIMARY, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, versionLabel, cx, cardRect.y + 296f, OrbitTypography.BODY_PRIMARY, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "16-Bit Asymmetric Gravity-Well Arena Combat", cx, cardRect.y + 264f, OrbitTypography.BODY_COMPACT, GameUiPalette.TEXT_SECONDARY)
         val trustText = "Offline - Ad-free - No data collected"
         val trustMaxW = trustPillRect.w - 24f
@@ -1043,24 +1213,24 @@ class OrbitHudAndModals(
     }
 
     /**
-     * Handles UI taps in ExtendViewport coordinates. Returns true when consumed
-     * (all modals strictly consume 100% of touches with zero passthrough).
+     * Handles UI taps in ExtendViewport coordinates using >= 64 u (>= 48 dp on phones) expanded
+     * non-overlapping hit regions. Returns true when consumed (100% modal touch isolation).
      */
     fun handleTouchDown(wx: Float, wy: Float, engine: OrbitEngine): Boolean {
         // 1. Global modals
         when (activeModal) {
             OverlayModal.HOW_TO_PLAY -> {
-                if (headerCloseBtn.contains(wx, wy) || btnBack.contains(wx, wy)) {
+                if (headerCloseBtn.containsWithMinTarget(wx, wy) || btnBack.containsWithMinTarget(wx, wy)) {
                     activeModal = OverlayModal.NONE
                     onUiClick()
                 }
                 return true
             }
             OverlayModal.RESET_CONFIRM -> {
-                if (btn1.contains(wx, wy)) {
+                if (btn1.containsWithMinTarget(wx, wy)) {
                     activeModal = OverlayModal.SETTINGS
                     onUiClick()
-                } else if (btn2.contains(wx, wy)) {
+                } else if (btn2.containsWithMinTarget(wx, wy)) {
                     engine.resetRecords()
                     activeModal = OverlayModal.SETTINGS
                     onUiClick()
@@ -1068,53 +1238,53 @@ class OrbitHudAndModals(
                 return true
             }
             OverlayModal.ABOUT -> {
-                if (btn1.contains(wx, wy)) {
+                if (btn1.containsWithMinTarget(wx, wy)) {
                     onUiClick()
                     onOpenPrivacyPolicy()
-                } else if (btn2.contains(wx, wy)) {
+                } else if (btn2.containsWithMinTarget(wx, wy)) {
                     onUiClick()
                     onOpenRateApp()
-                } else if (headerCloseBtn.contains(wx, wy) || btn3.contains(wx, wy)) {
+                } else if (headerCloseBtn.containsWithMinTarget(wx, wy) || btn3.containsWithMinTarget(wx, wy)) {
                     activeModal = OverlayModal.SETTINGS
                     onUiClick()
                 }
                 return true
             }
             OverlayModal.SETTINGS -> {
-                if (btnBack.contains(wx, wy)) {
+                if (btnBack.containsWithMinTarget(wx, wy)) {
                     activeModal = OverlayModal.NONE
                     onUiClick()
                     return true
                 }
                 val s = engine.settings
                 when {
-                    settingBtns[0].contains(wx, wy) -> { engine.updateSettings(s.copy(soundEnabled = !s.soundEnabled)); onUiClick() }
-                    settingBtns[1].contains(wx, wy) -> { engine.updateSettings(s.copy(musicEnabled = !s.musicEnabled)); onUiClick() }
-                    settingBtns[2].contains(wx, wy) -> { engine.updateSettings(s.copy(hapticsEnabled = !s.hapticsEnabled)); onUiClick() }
-                    settingBtns[3].contains(wx, wy) -> {
+                    settingBtns[0].containsWithMinTarget(wx, wy) -> { engine.updateSettings(s.copy(soundEnabled = !s.soundEnabled)); onUiClick() }
+                    settingBtns[1].containsWithMinTarget(wx, wy) -> { engine.updateSettings(s.copy(musicEnabled = !s.musicEnabled)); onUiClick() }
+                    settingBtns[2].containsWithMinTarget(wx, wy) -> { engine.updateSettings(s.copy(hapticsEnabled = !s.hapticsEnabled)); onUiClick() }
+                    settingBtns[3].containsWithMinTarget(wx, wy) -> {
                         val next = if (s.controlScheme == ControlScheme.TWIN_THUMB) ControlScheme.CLASSIC_BUTTONS else ControlScheme.TWIN_THUMB
                         engine.updateSettings(s.copy(controlScheme = next))
                         onUiClick()
                     }
-                    settingBtns[4].contains(wx, wy) -> {
+                    settingBtns[4].containsWithMinTarget(wx, wy) -> {
                         val tiers = AiDifficulty.entries
                         val next = tiers[(tiers.indexOf(s.selectedDifficulty) + 1) % tiers.size]
                         engine.updateSettings(s.copy(selectedDifficulty = next))
                         onUiClick()
                     }
-                    settingBtns[5].contains(wx, wy) -> { engine.updateSettings(s.copy(reducedMotion = !s.reducedMotion)); onUiClick() }
-                    settingBtns[6].contains(wx, wy) -> { engine.updateSettings(s.copy(highContrastRings = !s.highContrastRings)); onUiClick() }
-                    settingBtns[7].contains(wx, wy) -> { activeModal = OverlayModal.RESET_CONFIRM; onUiClick() }
-                    settingBtns[8].contains(wx, wy) -> { activeModal = OverlayModal.ABOUT; onUiClick() }
+                    settingBtns[5].containsWithMinTarget(wx, wy) -> { engine.updateSettings(s.copy(reducedMotion = !s.reducedMotion)); onUiClick() }
+                    settingBtns[6].containsWithMinTarget(wx, wy) -> { engine.updateSettings(s.copy(highContrastRings = !s.highContrastRings)); onUiClick() }
+                    settingBtns[7].containsWithMinTarget(wx, wy) -> { activeModal = OverlayModal.RESET_CONFIRM; onUiClick() }
+                    settingBtns[8].containsWithMinTarget(wx, wy) -> { activeModal = OverlayModal.ABOUT; onUiClick() }
                 }
                 return true
             }
             OverlayModal.NONE -> Unit
         }
 
-        // 2. Gameplay top-bar PAUSE button
+        // 2. Gameplay top-bar PAUSE button (>= 64 u / >= 48 dp expanded hit zone)
         if (engine.phase == GamePhase.PLAYING || engine.phase == GamePhase.WARP_IN) {
-            if (pauseBtn.contains(wx, wy)) {
+            if (pauseBtn.containsWithMinTarget(wx, wy)) {
                 engine.pauseGame()
                 onUiClick()
                 return true
@@ -1126,34 +1296,34 @@ class OrbitHudAndModals(
         when (engine.phase) {
             GamePhase.TITLE -> {
                 when {
-                    btn1.contains(wx, wy) -> { quickEditingCpu = false; engine.openQuickSelect(); onUiClick() }
-                    btn2.contains(wx, wy) -> { draftEditingSlot = 0; engine.openSquadDraft(); onUiClick() }
-                    btn3.contains(wx, wy) -> { engine.openGauntletSelect(); onUiClick() }
-                    btn4.contains(wx, wy) -> { activeModal = OverlayModal.HOW_TO_PLAY; onUiClick() }
-                    btn5.contains(wx, wy) -> { activeModal = OverlayModal.SETTINGS; onUiClick() }
+                    btn1.containsWithMinTarget(wx, wy) -> { quickEditingCpu = false; engine.openQuickSelect(); onUiClick() }
+                    btn2.containsWithMinTarget(wx, wy) -> { draftEditingSlot = 0; engine.openSquadDraft(); onUiClick() }
+                    btn3.containsWithMinTarget(wx, wy) -> { engine.openGauntletSelect(); onUiClick() }
+                    btn4.containsWithMinTarget(wx, wy) -> { activeModal = OverlayModal.HOW_TO_PLAY; onUiClick() }
+                    btn5.containsWithMinTarget(wx, wy) -> { activeModal = OverlayModal.SETTINGS; onUiClick() }
                 }
                 return true
             }
 
             GamePhase.QUICK_SELECT -> {
                 when {
-                    btnBack.contains(wx, wy) -> { engine.openTitle(); onUiClick() }
-                    btnExtra1.contains(wx, wy) -> { quickEditingCpu = !quickEditingCpu; onUiClick() }
-                    btnExtra2.contains(wx, wy) -> {
+                    btnBack.containsWithMinTarget(wx, wy) -> { engine.openTitle(); onUiClick() }
+                    btnExtra1.containsWithMinTarget(wx, wy) -> { quickEditingCpu = !quickEditingCpu; onUiClick() }
+                    btnExtra2.containsWithMinTarget(wx, wy) -> {
                         if (quickEditingCpu) engine.quickP2Random = !engine.quickP2Random
                         else engine.quickP1Random = !engine.quickP1Random
                         onUiClick()
                     }
-                    btnSecondary.contains(wx, wy) -> {
+                    btnSecondary.containsWithMinTarget(wx, wy) -> {
                         val tiers = AiDifficulty.entries
                         val next = tiers[(tiers.indexOf(engine.settings.selectedDifficulty) + 1) % tiers.size]
                         engine.updateSettings(engine.settings.copy(selectedDifficulty = next))
                         onUiClick()
                     }
-                    btnPrimary.contains(wx, wy) -> { engine.launchQuickDuel(); onUiClick() }
+                    btnPrimary.containsWithMinTarget(wx, wy) -> { engine.launchQuickDuel(); onUiClick() }
                     else -> {
                         for (i in 0 until 6) {
-                            if (shipCells[i].contains(wx, wy)) {
+                            if (shipCells[i].containsWithMinTarget(wx, wy)) {
                                 val id = ShipCatalog.ALL_SHIPS[i].id
                                 if (quickEditingCpu) {
                                     engine.quickP2Ship = id
@@ -1173,8 +1343,8 @@ class OrbitHudAndModals(
 
             GamePhase.SQUAD_DRAFT -> {
                 when {
-                    btnBack.contains(wx, wy) -> { engine.openTitle(); onUiClick() }
-                    btnPrimary.contains(wx, wy) -> {
+                    btnBack.containsWithMinTarget(wx, wy) -> { engine.openTitle(); onUiClick() }
+                    btnPrimary.containsWithMinTarget(wx, wy) -> {
                         if (ShipCatalog.isValidSquad(engine.draftSquad)) {
                             engine.launchSquadClash()
                             onUiClick()
@@ -1182,26 +1352,26 @@ class OrbitHudAndModals(
                     }
                     else -> {
                         for (i in 0 until 3) {
-                            if (draftSlotBtns[i].contains(wx, wy)) {
+                            if (draftSlotBtns[i].containsWithMinTarget(wx, wy)) {
                                 draftEditingSlot = i
                                 onUiClick()
                                 return true
                             }
                         }
                         for (i in 0 until 4) {
-                            if (presetBtns[i].contains(wx, wy)) {
+                            if (presetBtns[i].containsWithMinTarget(wx, wy)) {
                                 engine.draftSquad = ShipCatalog.SQUAD_PRESETS[i].ships.toMutableList()
                                 onUiClick()
                                 return true
                             }
                         }
-                        if (presetBtns[4].contains(wx, wy)) {
+                        if (presetBtns[4].containsWithMinTarget(wx, wy)) {
                             engine.draftSquad = engine.pickRandomValidSquad().toMutableList()
                             onUiClick()
                             return true
                         }
                         for (i in 0 until 6) {
-                            if (shipCells[i].contains(wx, wy)) {
+                            if (shipCells[i].containsWithMinTarget(wx, wy)) {
                                 engine.draftSquad[draftEditingSlot] = ShipCatalog.ALL_SHIPS[i].id
                                 draftEditingSlot = (draftEditingSlot + 1) % 3
                                 onUiClick()
@@ -1215,11 +1385,11 @@ class OrbitHudAndModals(
 
             GamePhase.GAUNTLET_SELECT -> {
                 when {
-                    btnBack.contains(wx, wy) -> { engine.openTitle(); onUiClick() }
-                    btnPrimary.contains(wx, wy) -> { engine.launchArcadeGauntlet(); onUiClick() }
+                    btnBack.containsWithMinTarget(wx, wy) -> { engine.openTitle(); onUiClick() }
+                    btnPrimary.containsWithMinTarget(wx, wy) -> { engine.launchArcadeGauntlet(); onUiClick() }
                     else -> {
                         for (i in 0 until 6) {
-                            if (shipCells[i].contains(wx, wy)) {
+                            if (shipCells[i].containsWithMinTarget(wx, wy)) {
                                 engine.gauntletShip = ShipCatalog.ALL_SHIPS[i].id
                                 onUiClick()
                                 break
@@ -1232,7 +1402,7 @@ class OrbitHudAndModals(
 
             GamePhase.SHIP_DEPLOY -> {
                 for (i in 0 until engine.matchFlow.p1Fleet.size) {
-                    if (draftSlotBtns[i].contains(wx, wy)) {
+                    if (draftSlotBtns[i].containsWithMinTarget(wx, wy)) {
                         if (engine.deployPlayerShip(i)) {
                             onUiClick()
                         }
@@ -1244,22 +1414,22 @@ class OrbitHudAndModals(
 
             GamePhase.PAUSED -> {
                 when {
-                    btn1.contains(wx, wy) -> { engine.resumeGame(); onUiClick() }
-                    btn2.contains(wx, wy) -> { engine.rematch(); onUiClick() }
-                    btn3.contains(wx, wy) -> { activeModal = OverlayModal.SETTINGS; onUiClick() }
-                    btn4.contains(wx, wy) -> { engine.openTitle(); onUiClick() }
+                    btn1.containsWithMinTarget(wx, wy) -> { engine.resumeGame(); onUiClick() }
+                    btn2.containsWithMinTarget(wx, wy) -> { engine.rematch(); onUiClick() }
+                    btn3.containsWithMinTarget(wx, wy) -> { activeModal = OverlayModal.SETTINGS; onUiClick() }
+                    btn4.containsWithMinTarget(wx, wy) -> { engine.openTitle(); onUiClick() }
                 }
                 return true
             }
 
             GamePhase.MATCH_OVER -> {
                 when {
-                    btn1.contains(wx, wy) -> { engine.rematch(); onUiClick() }
-                    engine.matchFlow.mode == GameMode.QUICK_DUEL && btn2.contains(wx, wy) -> {
+                    btn1.containsWithMinTarget(wx, wy) -> { engine.rematch(); onUiClick() }
+                    engine.matchFlow.mode == GameMode.QUICK_DUEL && btn2.containsWithMinTarget(wx, wy) -> {
                         engine.swapQuickDuelShipsAndRematch()
                         onUiClick()
                     }
-                    btn3.contains(wx, wy) -> { engine.openTitle(); onUiClick() }
+                    btn3.containsWithMinTarget(wx, wy) -> { engine.openTitle(); onUiClick() }
                 }
                 return true
             }
@@ -1270,8 +1440,33 @@ class OrbitHudAndModals(
 
     private fun formatClock(sec: Float): String {
         val total = sec.toInt().coerceAtLeast(0)
-        val m = total / 60
-        val s = total % 60
-        return String.format(Locale.US, "%02d:%02d", m, s)
+        if (total != cachedClockSec) {
+            cachedClockSec = total
+            val m = total / 60
+            val s = total % 60
+            clockSb.setLength(0)
+            if (m < 10) clockSb.append('0')
+            clockSb.append(m)
+            clockSb.append(':')
+            if (s < 10) clockSb.append('0')
+            clockSb.append(s)
+            cachedClockStr = clockSb.toString()
+        }
+        return cachedClockStr
+    }
+
+    companion object {
+        private val HOW_TO_PLAY_LINES: Array<String> = arrayOf(
+            "1. CONTROLS: Tilt left stick to steer & thrust. Release to drift.",
+            "   Tap Crosshair (Cyan) for Primary, Starburst (Amber) for Special.",
+            "   Switch to Classic Buttons anytime in Settings.",
+            "2. GRAVITY WHIP: Skim the central planet's dashed orbital ring",
+            "   and release thrust to slingshot past your engine speed cap!",
+            "   Avoid slamming the planet core (-2 Crew; blocked by Aegis Shield).",
+            "3. SHARED ENERGY & CREW: Every shot drains energy that recharges",
+            "   continuously. Reduce enemy Crew to 0 to win the round.",
+            "4. ANTI-STALL SURGE: At 90s Gravity Surge pulls ships inward and",
+            "   boosts regen (+35%). At 135s Overload adds +50% weapon damage.",
+        )
     }
 }

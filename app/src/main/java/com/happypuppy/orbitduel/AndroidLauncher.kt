@@ -15,10 +15,17 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.badlogic.gdx.backends.android.AndroidApplication
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
 import com.happypuppy.orbitduel.ui.AppBuildInfo
+import com.happypuppy.orbitduel.ui.PixelSafeInsets
+import kotlin.math.max
 
 class AndroidLauncher : AndroidApplication() {
     @Volatile
     private var firstFrameRendered: Boolean = false
+
+    @Volatile
+    private var cachedSystemReducedMotion: Boolean = false
+
+    private val pixelSafeInsets = PixelSafeInsets()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -27,6 +34,7 @@ class AndroidLauncher : AndroidApplication() {
             !firstFrameRendered && (SystemClock.uptimeMillis() - splashStartMs) < SPLASH_MAX_HOLD_MS
         }
         super.onCreate(savedInstanceState)
+        pixelSafeInsets.density = resources.displayMetrics.density
         configureEdgeToEdgeSystemBars()
         val config = AndroidApplicationConfiguration().apply {
             useAccelerometer = false
@@ -36,18 +44,55 @@ class AndroidLauncher : AndroidApplication() {
         initialize(
             OrbitDuelGdxGame(
                 buildInfo = readBuildInfo(),
+                pixelSafeInsets = pixelSafeInsets,
                 onOpenRateApp = { openPlayStore() },
                 onOpenPrivacyPolicy = { openPrivacyPolicy() },
                 onFirstFrameRendered = { firstFrameRendered = true },
             ),
             config,
         )
+        installSafeAreaInsetsListener()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        cachedSystemReducedMotion = readSystemReducedMotion()
+        pixelSafeInsets.density = resources.displayMetrics.density
+        window?.decorView?.requestApplyInsets()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
             configureEdgeToEdgeSystemBars()
+            window?.decorView?.requestApplyInsets()
+        }
+    }
+
+    private fun installSafeAreaInsetsListener() {
+        val decor = window?.decorView ?: return
+        decor.setOnApplyWindowInsetsListener { view, insets ->
+            updateSafeInsets(insets)
+            view.onApplyWindowInsets(insets)
+        }
+        decor.rootWindowInsets?.let { updateSafeInsets(it) }
+        decor.requestApplyInsets()
+    }
+
+    private fun updateSafeInsets(insets: WindowInsets) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val cutout = insets.getInsets(WindowInsets.Type.displayCutout())
+            val gestures = insets.getInsets(WindowInsets.Type.systemGestures())
+            pixelSafeInsets.leftPx = max(cutout.left, gestures.left)
+            pixelSafeInsets.rightPx = max(cutout.right, gestures.right)
+            pixelSafeInsets.topPx = cutout.top
+            pixelSafeInsets.bottomPx = max(cutout.bottom, gestures.bottom)
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val cutout = insets.displayCutout
+            pixelSafeInsets.leftPx = cutout?.safeInsetLeft ?: 0
+            pixelSafeInsets.rightPx = cutout?.safeInsetRight ?: 0
+            pixelSafeInsets.topPx = cutout?.safeInsetTop ?: 0
+            pixelSafeInsets.bottomPx = cutout?.safeInsetBottom ?: 0
         }
     }
 
@@ -130,11 +175,12 @@ class AndroidLauncher : AndroidApplication() {
             @Suppress("DEPRECATION")
             pkgInfo.versionCode.toLong()
         }
+        cachedSystemReducedMotion = readSystemReducedMotion()
         return AppBuildInfo(
             versionName = vName,
             versionCode = vCode,
-            systemReducedMotion = readSystemReducedMotion(),
-            systemReducedMotionProvider = ::readSystemReducedMotion,
+            systemReducedMotion = cachedSystemReducedMotion,
+            systemReducedMotionProvider = { cachedSystemReducedMotion },
         )
     }
 

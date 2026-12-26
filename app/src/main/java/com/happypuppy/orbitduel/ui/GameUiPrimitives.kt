@@ -16,6 +16,7 @@ object GameUiPalette {
     val SURFACE_HUD: Color = Color(0.067f, 0.094f, 0.173f, 0.95f)
     val SURFACE_CARD: Color = Color(0.067f, 0.094f, 0.173f, 0.98f)
     val SURFACE_ELEVATED: Color = Color.valueOf("18223D")
+    val SURFACE_SELECTED: Color = Color(0.11f, 0.19f, 0.34f, 1f)
     val BORDER_SUBTLE: Color = Color.valueOf("2B3A5C")
     val SCRIM_MODAL: Color = Color(0.027f, 0.043f, 0.086f, 0.72f)
 

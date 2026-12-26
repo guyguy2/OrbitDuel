@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.sqrt
 
 class ViperAndLeechWeaponsTest {
 
@@ -97,6 +98,38 @@ class ViperAndLeechWeaponsTest {
         viper.tickSnares(12.1f)
         assertEquals(0, viper.snareCount)
         assertEquals(baseMax, viper.effectiveMaxSpeed(), 0.1f)
+    }
+
+    @Test
+    fun snaredShipHoldingThrustDecaysTowardSnaredMaxSpeedInsteadOfAccelerating() {
+        val viper = ShipState(slot = 1, shipId = ShipId.VIPER).apply {
+            x = 120f
+            y = 120f
+            vx = ShipCatalog.specOf(ShipId.VIPER).maxSpeed
+            vy = 0f
+            angleDeg = 0f
+        }
+        repeat(3) { viper.addSnare(duration = 12f) }
+        val snaredMax = viper.effectiveMaxSpeed()
+        val initialSpeed = viper.vx
+        assertTrue("Initial speed ($initialSpeed) must exceed snared max ($snaredMax)", initialSpeed > snaredMax)
+
+        val events = mutableListOf<SimEvent>()
+        var peakSpeed = initialSpeed
+        repeat(120) {
+            PhysicsAndGravitySystem.stepShipKinematics(viper, ControlInput(thrust = true), OrbitEngine.STEP, 1f, 1f, events)
+            val spd = sqrt(viper.vx * viper.vx + viper.vy * viper.vy)
+            if (spd > peakSpeed) peakSpeed = spd
+        }
+        val finalSpeed = sqrt(viper.vx * viper.vx + viper.vy * viper.vy)
+        assertTrue(
+            "Snared ship holding thrust must not accelerate past $initialSpeed, peaked at $peakSpeed",
+            peakSpeed <= initialSpeed + 0.01f,
+        )
+        assertTrue(
+            "Snared ship speed should decay toward snaredMax ($snaredMax), ended at $finalSpeed",
+            finalSpeed < snaredMax + 25f,
+        )
     }
 
     @Test

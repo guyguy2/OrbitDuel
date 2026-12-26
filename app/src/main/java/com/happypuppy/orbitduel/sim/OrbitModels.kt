@@ -115,15 +115,35 @@ class SplitMix64(initialSeed: Long = DEFAULT_SEED) {
 
 /**
  * Per-frame input command consumed by a ship (human or AI).
+ * Mutable fields allow zero-allocation reuse across frames while preserving value equality.
  */
 data class ControlInput(
-    val rotateDir: Float = 0f,          // -1..+1 (CCW positive, CW negative)
-    val thrust: Boolean = false,
-    val firePrimary: Boolean = false,
-    val fireSpecial: Boolean = false,
-    val aimAngleDeg: Float? = null,     // Optional directional stick heading (0..360)
-    val aimMagnitude: Float = 0f,       // 0..1 directional stick magnitude
-)
+    var rotateDir: Float = 0f,          // -1..+1 (CCW positive, CW negative)
+    var thrust: Boolean = false,
+    var firePrimary: Boolean = false,
+    var fireSpecial: Boolean = false,
+    var aimAngleDeg: Float? = null,     // Optional directional stick heading (0..360)
+    var aimMagnitude: Float = 0f,       // 0..1 directional stick magnitude
+) {
+    fun set(
+        rotateDir: Float = 0f,
+        thrust: Boolean = false,
+        firePrimary: Boolean = false,
+        fireSpecial: Boolean = false,
+        aimAngleDeg: Float? = null,
+        aimMagnitude: Float = 0f,
+    ): ControlInput {
+        this.rotateDir = rotateDir
+        this.thrust = thrust
+        this.firePrimary = firePrimary
+        this.fireSpecial = fireSpecial
+        this.aimAngleDeg = aimAngleDeg
+        this.aimMagnitude = aimMagnitude
+        return this
+    }
+
+    fun clear(): ControlInput = set()
+}
 
 data class ShipSpec(
     val id: ShipId,
@@ -413,31 +433,31 @@ data class OrbitSaveData(
 )
 
 data class HudSnapshot(
-    val phase: GamePhase = GamePhase.INTRO,
-    val mode: GameMode = GameMode.QUICK_DUEL,
-    val difficulty: AiDifficulty = AiDifficulty.VETERAN,
-    val p1Ship: ShipId = ShipId.VANGUARD,
-    val p1Crew: Int = 20,
-    val p1MaxCrew: Int = 20,
-    val p1Energy: Float = 20f,
-    val p1MaxEnergy: Float = 20f,
-    val p1Snares: Int = 0,
-    val p1FleetAlive: Int = 1,
-    val p1FleetTotal: Int = 1,
-    val p2Ship: ShipId = ShipId.VIPER,
-    val p2Crew: Int = 26,
-    val p2MaxCrew: Int = 26,
-    val p2Energy: Float = 14f,
-    val p2MaxEnergy: Float = 14f,
-    val p2Snares: Int = 0,
-    val p2FleetAlive: Int = 1,
-    val p2FleetTotal: Int = 1,
-    val roundClockSec: Float = 0f,
-    val surgeWarningActive: Boolean = false,
-    val surgeActive: Boolean = false,
-    val overloadActive: Boolean = false,
-    val gauntletBout: Int = 1,
-    val gauntletTotalBouts: Int = 6,
-    val winnerSlot: Int = -1,
-    val roundWinnerSlot: Int = -1,
+    var phase: GamePhase = GamePhase.INTRO,
+    var mode: GameMode = GameMode.QUICK_DUEL,
+    var difficulty: AiDifficulty = AiDifficulty.VETERAN,
+    var p1Ship: ShipId = ShipId.VANGUARD,
+    var p1Crew: Int = 20,
+    var p1MaxCrew: Int = 20,
+    var p1Energy: Float = 20f,
+    var p1MaxEnergy: Float = 20f,
+    var p1Snares: Int = 0,
+    var p1FleetAlive: Int = 1,
+    var p1FleetTotal: Int = 1,
+    var p2Ship: ShipId = ShipId.VIPER,
+    var p2Crew: Int = 26,
+    var p2MaxCrew: Int = 26,
+    var p2Energy: Float = 14f,
+    var p2MaxEnergy: Float = 14f,
+    var p2Snares: Int = 0,
+    var p2FleetAlive: Int = 1,
+    var p2FleetTotal: Int = 1,
+    var roundClockSec: Float = 0f,
+    var surgeWarningActive: Boolean = false,
+    var surgeActive: Boolean = false,
+    var overloadActive: Boolean = false,
+    var gauntletBout: Int = 1,
+    var gauntletTotalBouts: Int = 6,
+    var winnerSlot: Int = -1,
+    var roundWinnerSlot: Int = -1,
 )

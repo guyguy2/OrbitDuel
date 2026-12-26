@@ -90,7 +90,8 @@ class ArenaRenderer {
         }
 
         // 2b. Drifting Asteroids
-        for (ast in sim.asteroids) {
+        for (i in 0 until sim.asteroids.size) {
+            val ast = sim.asteroids[i]
             if (!ast.active) continue
             val tex = when {
                 !ast.isMedium -> sprites.asteroidSmall1
@@ -141,7 +142,8 @@ class ArenaRenderer {
         }
 
         // 2d. Drones (Titan Micro-Drones)
-        for (d in sim.drones) {
+        for (i in 0 until sim.drones.size) {
+            val d = sim.drones[i]
             if (!d.active) continue
             for (ox in offsetsX) {
                 val dx = d.x + ox
@@ -155,7 +157,8 @@ class ArenaRenderer {
         }
 
         // 2e. Textured Projectiles (Torpedo, Plasma Lance, Tail Torpedo, Snare)
-        for (p in sim.projectiles) {
+        for (i in 0 until sim.projectiles.size) {
+            val p = sim.projectiles[i]
             if (!p.active) continue
             val tex: Texture?
             val w: Float
@@ -180,7 +183,8 @@ class ArenaRenderer {
         }
 
         // 2f. 3-Frame Pixel Explosions
-        for (ex in sim.explosions) {
+        for (i in 0 until sim.explosions.size) {
+            val ex = sim.explosions[i]
             val u = (ex.elapsed / ex.duration).coerceIn(0f, 0.999f)
             val frameIdx = (u * 3f).toInt().coerceIn(0, 2)
             val tex = sprites.explosions[frameIdx]
@@ -220,7 +224,8 @@ class ArenaRenderer {
         }
 
         // 3b. Drone faction ring dots
-        for (d in sim.drones) {
+        for (i in 0 until sim.drones.size) {
+            val d = sim.drones[i]
             if (!d.active) continue
             val accent = if (d.ownerSlot == 0) GameUiPalette.ACCENT_P1 else GameUiPalette.ACCENT_P2
             scratchColor.set(accent.r, accent.g, accent.b, 0.75f)
@@ -237,7 +242,8 @@ class ArenaRenderer {
         }
 
         // 3c. Vector bolts (Aegis Ion Bolts & Viper Darts)
-        for (p in sim.projectiles) {
+        for (i in 0 until sim.projectiles.size) {
+            val p = sim.projectiles[i]
             if (!p.active) continue
             if (p.kind != ProjectileKind.AEGIS_ION_BOLT && p.kind != ProjectileKind.VIPER_DART) continue
             val fx = ToroidalMath.cosDeg(p.angleDeg)
@@ -264,7 +270,8 @@ class ArenaRenderer {
         }
 
         // 3d. Hitscan Beams
-        for (beam in sim.beams) {
+        for (i in 0 until sim.beams.size) {
+            val beam = sim.beams[i]
             val alpha = (beam.ttl / beam.maxTtl).coerceIn(0f, 1f)
             val width = when (beam.kind) {
                 BeamKind.LEECH_FOCUSED -> 5.5f
@@ -296,7 +303,8 @@ class ArenaRenderer {
         }
 
         // 3e. Blink Teleport Phase Streaks
-        for (bl in sim.blinkEffects) {
+        for (i in 0 until sim.blinkEffects.size) {
+            val bl = sim.blinkEffects[i]
             val alpha = (bl.ttl / bl.maxTtl).coerceIn(0f, 1f)
             val dx = ToroidalMath.deltaX(bl.fromX, bl.toX)
             val dy = ToroidalMath.deltaY(bl.fromY, bl.toY)
@@ -328,6 +336,10 @@ class ArenaRenderer {
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeLeft: Float = 0f,
+        safeRight: Float = 0f,
+        safeTop: Float = 0f,
+        safeBottom: Float = 0f,
     ) {
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
@@ -335,15 +347,15 @@ class ArenaRenderer {
         // Check opponent ship (P2) and planet against camera frustum
         drawOffscreenChevronIfNeeded(
             shapes, sim.ships[1].x, sim.ships[1].y, sim.ships[1].alive,
-            GameUiPalette.ACCENT_P2, camera, leftX, bottomY, worldW, worldH,
+            GameUiPalette.ACCENT_P2, camera, leftX, bottomY, worldW, worldH, safeLeft, safeRight, safeTop, safeBottom,
         )
         drawOffscreenChevronIfNeeded(
             shapes, sim.ships[0].x, sim.ships[0].y, sim.ships[0].alive,
-            GameUiPalette.ACCENT_P1, camera, leftX, bottomY, worldW, worldH,
+            GameUiPalette.ACCENT_P1, camera, leftX, bottomY, worldW, worldH, safeLeft, safeRight, safeTop, safeBottom,
         )
         drawOffscreenChevronIfNeeded(
             shapes, ToroidalMath.PLANET_X, ToroidalMath.PLANET_Y, true,
-            GameUiPalette.ACCENT_PLANET, camera, leftX, bottomY, worldW, worldH,
+            GameUiPalette.ACCENT_PLANET, camera, leftX, bottomY, worldW, worldH, safeLeft, safeRight, safeTop, safeBottom,
         )
 
         if (explosionFlashAlpha > 0.005f) {
@@ -366,6 +378,10 @@ class ArenaRenderer {
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        safeLeft: Float = 0f,
+        safeRight: Float = 0f,
+        safeTop: Float = 0f,
+        safeBottom: Float = 0f,
     ) {
         if (!visible) return
         val dx = ToroidalMath.deltaX(camera.camX, targetX)
@@ -374,10 +390,10 @@ class ArenaRenderer {
         val halfH = camera.viewHalfH() - 18f
         if (abs(dx) <= halfW && abs(dy) <= halfH) return
 
-        val safeMinX = leftX + 28f
-        val safeMaxX = leftX + worldW - 28f
-        val safeMinY = bottomY + 28f
-        val safeMaxY = bottomY + worldH - 72f // Clear top HUD bar
+        val safeMinX = leftX + safeLeft.coerceAtLeast(0f) + 28f
+        val safeMaxX = leftX + worldW - safeRight.coerceAtLeast(0f) - 28f
+        val safeMinY = bottomY + safeBottom.coerceAtLeast(0f) + 28f
+        val safeMaxY = bottomY + worldH - safeTop.coerceAtLeast(0f) - 72f // Clear top HUD bar
 
         val uiHalfW = (safeMaxX - safeMinX) * 0.5f
         val uiHalfH = (safeMaxY - safeMinY) * 0.5f

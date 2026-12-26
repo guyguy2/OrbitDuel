@@ -1,8 +1,10 @@
 package com.happypuppy.orbitduel.sim
 
+import com.happypuppy.orbitduel.ui.OrbitUiLayout
 import com.happypuppy.orbitduel.ui.StartupSplashController
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -120,6 +122,74 @@ class SaveCodecAndContrastTest {
         assertEquals(1f, splash.contentAlpha, 0.001f)
         assertEquals(1f, splash.contentScale, 0.001f)
         assertEquals(1f, splash.backdropAlpha, 0.001f)
+    }
+
+    @Test
+    fun startupSplashRevealWindowTransitionsIntroToTitleIdempotently() {
+        val splash = StartupSplashController()
+        val engine = OrbitEngine()
+        assertEquals(GamePhase.INTRO, engine.phase)
+
+        // Step into the backdrop fade-out reveal window (1.26s..1.40s)
+        var sawRevealWhileActive = false
+        repeat(40) {
+            splash.step(0.04f, reducedMotion = false)
+            if (!splash.isActive || splash.isRevealingUnderlying) {
+                engine.finishIntro()
+            }
+            if (splash.isActive && splash.isRevealingUnderlying) {
+                sawRevealWhileActive = true
+                assertEquals(
+                    "Engine must transition to TITLE while splash backdrop is revealing underlying UI",
+                    GamePhase.TITLE,
+                    engine.phase,
+                )
+                assertEquals(0f, splash.contentAlpha, 0.001f)
+                assertTrue(splash.backdropAlpha in 0f..1f)
+            }
+        }
+        assertTrue("Expected at least one frame in splash reveal window", sawRevealWhileActive)
+        assertFalse(splash.isActive)
+        assertEquals(GamePhase.TITLE, engine.phase)
+
+        // Calling finishIntro again is idempotent and does not alter other phases
+        engine.openQuickSelect()
+        engine.finishIntro()
+        assertEquals(GamePhase.QUICK_SELECT, engine.phase)
+    }
+
+    @Test
+    fun shouldCatchBackKeyOnlyReleasesOnTitleWithoutModalOrSplash() {
+        for (phase in GamePhase.entries) {
+            for (splashActive in listOf(false, true)) {
+                for (hasModal in listOf(false, true)) {
+                    val catchBack = OrbitUiLayout.shouldCatchBackKey(splashActive, hasModal, phase)
+                    val shouldRelease = !splashActive && !hasModal && phase == GamePhase.TITLE
+                    assertEquals(
+                        "phase=$phase splash=$splashActive modal=$hasModal",
+                        !shouldRelease,
+                        catchBack,
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun hudSnapshotAndControlInputReuseInstancesAcrossTicks() {
+        val engine = OrbitEngine()
+        engine.finishIntro()
+        engine.launchQuickDuel(ShipId.VANGUARD, ShipId.VIPER, seed = 42L)
+        val snapBefore = engine.hudSnapshot()
+        val input = ControlInput()
+        repeat(50) {
+            input.set(thrust = true, firePrimary = it % 10 == 0)
+            engine.update(OrbitEngine.STEP, input)
+        }
+        val snapAfter = engine.hudSnapshot()
+        assertSame("hudSnapshot() must reuse the same HudSnapshot instance without per-frame allocation", snapBefore, snapAfter)
+        assertEquals(GamePhase.PLAYING, snapAfter.phase)
+        assertTrue(snapAfter.roundClockSec > 0f)
     }
 
     @Test

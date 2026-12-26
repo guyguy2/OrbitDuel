@@ -26,6 +26,9 @@ import com.happypuppy.orbitduel.sim.SimEvent
 import com.happypuppy.orbitduel.ui.AppBuildInfo
 import com.happypuppy.orbitduel.ui.GameUiPalette
 import com.happypuppy.orbitduel.ui.OrbitHudAndModals
+import com.happypuppy.orbitduel.ui.OrbitUiLayout
+import com.happypuppy.orbitduel.ui.PixelSafeInsets
+import com.happypuppy.orbitduel.ui.SafeAreaInsets
 import com.happypuppy.orbitduel.ui.StartupSplashController
 
 /**
@@ -34,6 +37,7 @@ import com.happypuppy.orbitduel.ui.StartupSplashController
  */
 class OrbitDuelGdxGame(
     private val buildInfo: AppBuildInfo = AppBuildInfo(),
+    private val pixelSafeInsets: PixelSafeInsets = PixelSafeInsets(),
     private val onOpenRateApp: () -> Unit = {},
     private val onOpenPrivacyPolicy: () -> Unit = {},
     private val onFirstFrameRendered: () -> Unit = {},
@@ -57,9 +61,18 @@ class OrbitDuelGdxGame(
 
     private val scratchLayout = GlyphLayout()
     private val scratchTouch = Vector2()
+    private val emptyInput = ControlInput()
+    private val safeInsets = SafeAreaInsets()
     private val frameEvents = mutableListOf<SimEvent>()
     private var firstFrameNotified = false
     private var lastPhase: GamePhase = GamePhase.INTRO
+    private var lastCatchBack: Boolean = false
+    private var lastInsetLeftPx: Int = -1
+    private var lastInsetRightPx: Int = -1
+    private var lastInsetTopPx: Int = -1
+    private var lastInsetBottomPx: Int = -1
+    private var lastScreenW: Int = -1
+    private var lastScreenH: Int = -1
 
     override fun create() {
         batch = SpriteBatch()
@@ -82,7 +95,7 @@ class OrbitDuelGdxGame(
             onOpenPrivacyPolicy = onOpenPrivacyPolicy,
         )
 
-        Gdx.input.setCatchKey(Input.Keys.BACK, true)
+        syncBackKeyCatch(force = true)
         Gdx.input.inputProcessor = object : InputAdapter() {
             override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
                 unprojectUi(screenX, screenY)
@@ -90,11 +103,13 @@ class OrbitDuelGdxGame(
                     if (splashController.skip()) {
                         engine.finishIntro()
                         audio.playUiClick(engine.settings)
+                        syncBackKeyCatch()
                     }
                     return true
                 }
                 if (hudAndModals.handleTouchDown(scratchTouch.x, scratchTouch.y, engine)) {
                     inputController.clearAllPointers()
+                    syncBackKeyCatch()
                     return true
                 }
                 if (engine.phase == GamePhase.PLAYING || engine.phase == GamePhase.WARP_IN) {
@@ -116,13 +131,36 @@ class OrbitDuelGdxGame(
             }
 
             override fun keyDown(keycode: Int): Boolean {
-                if (keycode == Input.Keys.BACK || keycode == Input.Keys.ESCAPE || keycode == Input.Keys.P || keycode == Input.Keys.BUTTON_START) {
+                if (keycode == Input.Keys.P || keycode == Input.Keys.BUTTON_START) {
+                    if (splashController.isActive || hudAndModals.activeModal != OrbitHudAndModals.OverlayModal.NONE) {
+                        return false
+                    }
+                    return when (engine.phase) {
+                        GamePhase.PLAYING, GamePhase.WARP_IN -> {
+                            engine.pauseGame()
+                            audio.playUiClick(engine.settings)
+                            syncBackKeyCatch()
+                            true
+                        }
+                        GamePhase.PAUSED -> {
+                            engine.resumeGame()
+                            audio.playUiClick(engine.settings)
+                            syncBackKeyCatch()
+                            true
+                        }
+                        else -> false
+                    }
+                }
+                if (keycode == Input.Keys.BACK || keycode == Input.Keys.ESCAPE) {
                     if (splashController.isActive) {
                         splashController.skip()
                         engine.finishIntro()
+                        syncBackKeyCatch()
                         return true
                     }
-                    return hudAndModals.handleBackPressed(engine)
+                    val handled = hudAndModals.handleBackPressed(engine)
+                    syncBackKeyCatch()
+                    return handled
                 }
                 return false
             }
@@ -136,22 +174,24 @@ class OrbitDuelGdxGame(
         if (width <= 0 || height <= 0) return
         uiViewport.update(width, height, true)
         cameraController.resize(width, height)
-        val leftX = uiViewport.camera.position.x - uiViewport.worldWidth * 0.5f
-        val bottomY = uiViewport.camera.position.y - uiViewport.worldHeight * 0.5f
-        inputController.updateBounds(leftX, bottomY, uiViewport.worldWidth)
+        syncSafeInsets(force = true)
     }
 
     override fun render() {
         val rawDt = Gdx.graphics.deltaTime.coerceIn(0f, 0.05f)
-        val reducedMotion = isReducedMotion()
+        val systemReducedMotion = buildInfo.systemReducedMotionProvider()
+        val reducedMotion = engine.settings.reducedMotion || systemReducedMotion
 
-        // 1. Step splash intro
+        syncSafeInsets(force = false)
+
+        // 1. Step splash intro (transition INTRO -> TITLE once backdrop begins revealing underlying UI)
         if (splashController.isActive) {
             splashController.step(rawDt, reducedMotion)
-            if (!splashController.isActive) {
+            if (!splashController.isActive || splashController.isRevealingUnderlying) {
                 engine.finishIntro()
             }
         }
+        syncBackKeyCatch()
 
         // 2. Poll input & step pure-Kotlin simulation
         val controlsActive = !splashController.isActive &&
@@ -160,7 +200,7 @@ class OrbitDuelGdxGame(
         val playerInput = if (controlsActive) {
             inputController.pollControlInput(engine.settings.controlScheme)
         } else {
-            ControlInput()
+            emptyInput
         }
         engine.update(rawDt, playerInput, reducedMotion)
 
@@ -176,8 +216,8 @@ class OrbitDuelGdxGame(
         engine.consumeEvents(frameEvents)
         if (frameEvents.isNotEmpty()) {
             audio.handleSimEvents(frameEvents, engine.settings)
-            for (ev in frameEvents) {
-                when (ev) {
+            for (i in 0 until frameEvents.size) {
+                when (val ev = frameEvents[i]) {
                     is SimEvent.ShipDestroyed -> {
                         cameraController.addTrauma(0.85f, reducedMotion)
                         arenaRenderer.triggerExplosionFlash(reducedMotion)
@@ -239,7 +279,14 @@ class OrbitDuelGdxGame(
         // 6c. Edge chevrons, explosion flash, touch controls, HUD, and modals (UI projection)
         batch.projectionMatrix = uiViewport.camera.combined
         shapes.projectionMatrix = uiViewport.camera.combined
-        arenaRenderer.renderEdgeChevronsAndFlash(shapes, engine.sim, cameraController, uiLeftX, uiBottomY, uiWorldW, uiWorldH)
+        arenaRenderer.renderEdgeChevronsAndFlash(
+            shapes, engine.sim, cameraController,
+            uiLeftX, uiBottomY, uiWorldW, uiWorldH,
+            safeLeft = safeInsets.left,
+            safeRight = safeInsets.right,
+            safeTop = safeInsets.top,
+            safeBottom = safeInsets.bottom,
+        )
 
         if (controlsActive) {
             inputController.render(
@@ -253,6 +300,8 @@ class OrbitDuelGdxGame(
             hudAndModals.renderHudAndOverlays(
                 shapes, batch, font, scratchLayout, sprites,
                 engine, hud, uiLeftX, uiBottomY, uiWorldW, uiWorldH,
+                safeInsets = safeInsets,
+                systemReducedMotion = systemReducedMotion,
             )
         }
 
@@ -283,8 +332,60 @@ class OrbitDuelGdxGame(
         batch.dispose()
     }
 
-    private fun isReducedMotion(): Boolean =
-        engine.settings.reducedMotion || buildInfo.systemReducedMotionProvider()
+    private fun syncBackKeyCatch(force: Boolean = false) {
+        val shouldCatch = OrbitUiLayout.shouldCatchBackKey(
+            splashActive = splashController.isActive,
+            hasActiveModal = hudAndModals.activeModal != OrbitHudAndModals.OverlayModal.NONE,
+            phase = engine.phase,
+        )
+        if (force || shouldCatch != lastCatchBack) {
+            Gdx.input.setCatchKey(Input.Keys.BACK, shouldCatch)
+            lastCatchBack = shouldCatch
+        }
+    }
+
+    private fun syncSafeInsets(force: Boolean) {
+        val sw = Gdx.graphics.width
+        val sh = Gdx.graphics.height
+        val l = pixelSafeInsets.leftPx
+        val r = pixelSafeInsets.rightPx
+        val t = pixelSafeInsets.topPx
+        val b = pixelSafeInsets.bottomPx
+        if (!force &&
+            l == lastInsetLeftPx && r == lastInsetRightPx &&
+            t == lastInsetTopPx && b == lastInsetBottomPx &&
+            sw == lastScreenW && sh == lastScreenH
+        ) {
+            return
+        }
+        lastInsetLeftPx = l
+        lastInsetRightPx = r
+        lastInsetTopPx = t
+        lastInsetBottomPx = b
+        lastScreenW = sw
+        lastScreenH = sh
+        SafeAreaInsets.fromPixelInsets(
+            leftPx = l,
+            rightPx = r,
+            topPx = t,
+            bottomPx = b,
+            screenW = sw,
+            screenH = sh,
+            worldW = uiViewport.worldWidth,
+            worldH = uiViewport.worldHeight,
+            out = safeInsets,
+        )
+        val leftX = uiViewport.camera.position.x - uiViewport.worldWidth * 0.5f
+        val bottomY = uiViewport.camera.position.y - uiViewport.worldHeight * 0.5f
+        inputController.updateBounds(
+            left = leftX,
+            bottom = bottomY,
+            width = uiViewport.worldWidth,
+            safeLeft = safeInsets.left,
+            safeRight = safeInsets.right,
+            safeBottom = safeInsets.bottom,
+        )
+    }
 
     private fun unprojectUi(screenX: Int, screenY: Int) {
         scratchTouch.set(screenX.toFloat(), screenY.toFloat())

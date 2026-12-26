@@ -304,7 +304,8 @@ class OrbitEngine(
 
     private fun drainSimEvents(reducedMotion: Boolean) {
         if (sim.events.isEmpty()) return
-        for (ev in sim.events) {
+        for (i in 0 until sim.events.size) {
+            val ev = sim.events[i]
             pendingEvents.add(ev)
             if (!reducedMotion) {
                 when (ev) {
@@ -327,35 +328,33 @@ class OrbitEngine(
         if (!snapshotDirty) return lastSnapshot
         val p1 = sim.ships[0]
         val p2 = sim.ships[1]
-        lastSnapshot = HudSnapshot(
-            phase = phase,
-            mode = matchFlow.mode,
-            difficulty = matchFlow.currentRoundDifficulty(),
-            p1Ship = p1.shipId,
-            p1Crew = p1.crew,
-            p1MaxCrew = p1.maxCrew,
-            p1Energy = p1.energy,
-            p1MaxEnergy = p1.maxEnergy,
-            p1Snares = p1.snareCount,
-            p1FleetAlive = matchFlow.aliveCount(0),
-            p1FleetTotal = matchFlow.totalFleetCount(0),
-            p2Ship = p2.shipId,
-            p2Crew = p2.crew,
-            p2MaxCrew = p2.maxCrew,
-            p2Energy = p2.energy,
-            p2MaxEnergy = p2.maxEnergy,
-            p2Snares = p2.snareCount,
-            p2FleetAlive = matchFlow.aliveCount(1),
-            p2FleetTotal = matchFlow.totalFleetCount(1),
-            roundClockSec = sim.roundClockSec,
-            surgeWarningActive = sim.surgeWarningEmitted && !sim.surgeActive,
-            surgeActive = sim.surgeActive,
-            overloadActive = sim.overloadActive,
-            gauntletBout = matchFlow.gauntletBoutIndex + 1,
-            gauntletTotalBouts = MatchFlowSystem.GAUNTLET_BOUT_COUNT,
-            winnerSlot = matchFlow.matchWinnerSlot,
-            roundWinnerSlot = matchFlow.roundWinnerSlot,
-        )
+        lastSnapshot.phase = phase
+        lastSnapshot.mode = matchFlow.mode
+        lastSnapshot.difficulty = matchFlow.currentRoundDifficulty()
+        lastSnapshot.p1Ship = p1.shipId
+        lastSnapshot.p1Crew = p1.crew
+        lastSnapshot.p1MaxCrew = p1.maxCrew
+        lastSnapshot.p1Energy = p1.energy
+        lastSnapshot.p1MaxEnergy = p1.maxEnergy
+        lastSnapshot.p1Snares = p1.snareCount
+        lastSnapshot.p1FleetAlive = matchFlow.aliveCount(0)
+        lastSnapshot.p1FleetTotal = matchFlow.totalFleetCount(0)
+        lastSnapshot.p2Ship = p2.shipId
+        lastSnapshot.p2Crew = p2.crew
+        lastSnapshot.p2MaxCrew = p2.maxCrew
+        lastSnapshot.p2Energy = p2.energy
+        lastSnapshot.p2MaxEnergy = p2.maxEnergy
+        lastSnapshot.p2Snares = p2.snareCount
+        lastSnapshot.p2FleetAlive = matchFlow.aliveCount(1)
+        lastSnapshot.p2FleetTotal = matchFlow.totalFleetCount(1)
+        lastSnapshot.roundClockSec = sim.roundClockSec
+        lastSnapshot.surgeWarningActive = sim.surgeWarningEmitted && !sim.surgeActive
+        lastSnapshot.surgeActive = sim.surgeActive
+        lastSnapshot.overloadActive = sim.overloadActive
+        lastSnapshot.gauntletBout = matchFlow.gauntletBoutIndex + 1
+        lastSnapshot.gauntletTotalBouts = MatchFlowSystem.GAUNTLET_BOUT_COUNT
+        lastSnapshot.winnerSlot = matchFlow.matchWinnerSlot
+        lastSnapshot.roundWinnerSlot = matchFlow.roundWinnerSlot
         snapshotDirty = false
         return lastSnapshot
     }

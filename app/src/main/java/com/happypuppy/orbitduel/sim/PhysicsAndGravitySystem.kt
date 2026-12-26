@@ -135,8 +135,10 @@ object PhysicsAndGravitySystem {
         val effAccel = ship.effectiveAccel()
 
         val prevDistToPlanet = ToroidalMath.dist(ship.x, ship.y, ToroidalMath.PLANET_X, ToroidalMath.PLANET_Y)
+        val inWhipZone = spec.gravityScale > 0f && prevDistToPlanet <= WHIP_RING_OUTER
 
-        // 1. Engine thrust (clamped to effMaxSpeed only if currently <= effMaxSpeed)
+        // 1. Engine thrust: outside the Whip Ring, thrust cannot accelerate past max(effMaxSpeed, preSpeed)
+        //    so excess/snared speed decays cleanly instead of running away.
         val preSpeed = sqrt(ship.vx * ship.vx + ship.vy * ship.vy)
         if (effectiveThrust) {
             val fx = ToroidalMath.cosDeg(ship.angleDeg)
@@ -144,8 +146,9 @@ object PhysicsAndGravitySystem {
             val nx = ship.vx + fx * effAccel * dt
             val ny = ship.vy + fy * effAccel * dt
             val newSpeed = sqrt(nx * nx + ny * ny)
-            if (preSpeed <= effMaxSpeed && newSpeed > effMaxSpeed && newSpeed > 1e-4f) {
-                val s = effMaxSpeed / newSpeed
+            val speedCap = if (inWhipZone) HARD_SPEED_CAP else max(effMaxSpeed, preSpeed)
+            if (newSpeed > speedCap && newSpeed > 1e-4f) {
+                val s = speedCap / newSpeed
                 ship.vx = nx * s
                 ship.vy = ny * s
             } else {
@@ -159,7 +162,6 @@ object PhysicsAndGravitySystem {
         val postThrustSpeed = sqrt(ship.vx * ship.vx + ship.vy * ship.vy)
         if (postThrustSpeed > effMaxSpeed && postThrustSpeed > 1e-4f) {
             val excess = postThrustSpeed - effMaxSpeed
-            val inWhipZone = spec.gravityScale > 0f && prevDistToPlanet <= WHIP_RING_OUTER
             val decayBase = if (effectiveThrust && !inWhipZone) SLINGSHOT_THRUST_DECAY else SLINGSHOT_COAST_DECAY
             val newExcess = excess * decayBase.toDouble().pow(dt.toDouble()).toFloat()
             val targetSpeed = effMaxSpeed + newExcess

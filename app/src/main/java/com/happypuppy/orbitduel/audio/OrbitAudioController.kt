@@ -116,7 +116,8 @@ class OrbitAudioController {
     }
 
     fun handleSimEvents(events: List<SimEvent>, settings: OrbitSettings) {
-        for (ev in events) {
+        for (i in 0 until events.size) {
+            val ev = events[i]
             when (ev) {
                 is SimEvent.WeaponFired -> {
                     val key = weaponSfxKey(ev.shipId, ev.isSpecial)

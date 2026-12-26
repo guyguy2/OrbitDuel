@@ -18,6 +18,7 @@ class AiController(
     private var cachedState: AiState = AiState.ENGAGE
     private var cachedJitterDeg: Float = 0f
     private var orbitDirection: Float = 1f
+    private val scratchInput: ControlInput = ControlInput()
 
     data class TierParams(
         val evalIntervalSec: Float,
@@ -47,7 +48,7 @@ class AiController(
         sim: OrbitSimulation,
         dt: Float,
     ): ControlInput {
-        if (!self.alive || !enemy.alive) return ControlInput()
+        if (!self.alive || !enemy.alive) return scratchInput.clear()
 
         val params = paramsFor(difficulty)
         evalTimer -= dt
@@ -278,7 +279,7 @@ class AiController(
             else -> 0f
         }
 
-        return ControlInput(
+        return scratchInput.set(
             rotateDir = rotateDir,
             thrust = thrust,
             firePrimary = firePrimary,
